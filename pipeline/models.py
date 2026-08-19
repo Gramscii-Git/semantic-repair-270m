@@ -15,9 +15,11 @@ and measured, never taste:
   llama-server's own defaults (top_k 40, min_p 0.05), which would apply
   in silence otherwise.
 
-Generation and judging run as separate phases, never at once: two 17 GB
-models plus a 9 GB judge exhaust the machine and llama-server answers 500
-with a compute error rather than queueing.
+Coexistence is measured, not assumed: with the shared gramscii stack
+stopped, the 35B generator and the 31B judge run stable side by side
+(that is what the overnight pipeline does). The 27B runs strictly alone.
+Three heavy models at once exhaust the machine and llama-server answers
+500 with a compute error rather than queueing.
 """
 
 import httpx
@@ -59,8 +61,16 @@ JUDGE = {
 }
 
 
-def chat(model: dict, messages: list[dict], max_tokens: int) -> str:
-    with httpx.Client(base_url=model["url"], timeout=1800) as client:
+def chat(model: dict, messages: list[dict], max_tokens: int,
+         timeout: float = 1800) -> str:
+    """One call, no retry: the CALLER decides what a failure means.
+
+    Callers that must never lose work (judge, relabel) pass a short
+    timeout so a wedged server surfaces in minutes, and retry the same
+    batch themselves; advancing past a transport error is their bug to
+    avoid, not this helper's job to hide.
+    """
+    with httpx.Client(base_url=model["url"], timeout=timeout) as client:
         response = client.post(
             "/v1/chat/completions",
             json={

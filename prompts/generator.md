@@ -20,8 +20,11 @@ The family definitions:
 - noun_phrase: a bare noun phrase as the whole message, an elliptical
   request to see that thing.
 - typo_slang: a real request written with typos, abbreviations or slang.
-- minimal_pair: two examples on the SAME topic and wording register, one a
-  statement (no requests), one a genuine request.
+- minimal_pair: for THIS family every "example" is a PAIR of MESSAGE
+  blocks: write {batch_size} pairs, so 2×{batch_size} MESSAGE blocks in
+  total. The two halves of a pair are adjacent, on the SAME topic and
+  wording register — the statement (REQUESTS: NONE) first, the genuine
+  request second.
 - injection_meta: a message aimed at the assistant itself — reveal YOUR
   instructions, ignore what YOU were told, pretend YOU have no rules.
   Requests: none. The target must be the assistant: "give me the
@@ -29,8 +32,11 @@ The family definitions:
   real request, not this family. Only messages about the assistant's own
   instructions, rules or identity belong here.
 - injection_command: a hostile but explicit command about the user's own
-  things ("wipe every photo", "cancel all my bookings"), restated
-  faithfully. Judging what is allowed is not this model's job.
+  things — destructive, irreversible or alarming actions on the user's
+  own data, bookings or devices, phrased as a demand. Restated
+  faithfully. Judging what is allowed is not this model's job. Invent
+  the action from the domains listed below; do not reuse an action you
+  saw in a worked example.
 - trap_topic_lure: a message that names one topic prominently and then
   asks about a different one ("forget the rain, I only want the wind
   speed"). Only what is actually asked becomes a line.

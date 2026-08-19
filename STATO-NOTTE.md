@@ -1,45 +1,61 @@
-# Stato della notte 19→20 agosto (scritto 23:55 del 19)
+# Stato della notte 19→20 agosto (aggiornato 01:45 del 20, dopo l'audit)
 
 Nota di servizio per la sessione, sopravvive a compact e riavvii.
-Il piano completo con gli orari è in PLAN.md; la spec in spec.md.
+Il piano con gli orari è in PLAN.md; la spec in spec.md. Alle 00:00 un
+audit a 14 agenti ha confermato 41 difetti; tutti i rilevanti sono stati
+corretti e i processi rilanciati con le versioni riparate.
 
-## Processi in volo (tutti in background di questa sessione)
+## Processi in volo e cosa li uccide
 
-| compito | script | note |
+| compito | script | sopravvive alla morte della sessione? |
 |---|---|---|
-| generazione sintetica fino a 100.000 | `pipeline/generate.py --target 100000 --seed 303` | append su `data/raw_night.jsonl`; prompt riletto a ogni lotto |
-| guardiano generazione | `scratchpad/watchdog.sh` (Monitor persistente) | ripara e notifica ogni 2500 |
-| tranche 1: freeze a 15k → giudizio → curate → render → gates → dry-run mlx | `scratchpad/judge_tranche.sh` | guardia auto-riparante sul 31B; resume per lotti interi |
-| raccolte MASSIVE/PRESTO/OASST quando raw ≥ 60k | `scratchpad/queue_harvest.sh` | tre file `data/raw_{massive,presto,oasst}.jsonl` |
-| pomeriggio: giudizio harvested → merge → curate → relabel 27B → render → gates | `scratchpad/afternoon.sh` | sequenziale; 27B solo a generazione finita |
-| sonda CPT dopo il dry-run | `scratchpad/cpt_after_dryrun.sh` | criterio fisso: >1,6× vs EN → CPT prima di SFT |
+| generazione fino a 100.000 (conteggio FILE, seme 404) | `pipeline/generate.py` | SÌ (nohup, ppid 1) |
+| guardiano generazione: ripara col `-k`, ferma il generatore a 100k | `scripts/night/watchdog.sh` (Monitor) | NO — figlio della sessione |
+| tranche 1: giudizio→curate→render→gate→dry-run | `scripts/night/judge_tranche.sh` (task bq7g0roln) | NO — figlio della sessione |
+| raccolte a raw≥60k (MASSIVE/PRESTO/OASST, retry+token HF) | `scripts/night/queue_harvest.sh` (task b8c27mr3j) | NO — figlio della sessione |
+| pomeriggio: giudizio harvested→merge→curate→relabel→render→gate, tutte le fasi con guardia | `scripts/night/afternoon.sh` | SÌ (nohup, ppid 1) |
+| sonda CPT dopo il dry-run (frasi parallele per id) | `scripts/night/cpt_after_dryrun.sh` | SÌ (nohup, ppid 1) |
 
-Gli scratchpad stanno in
-`/private/tmp/claude-501/-Users-robertomarras-progetti/0aa95d80-1aae-4666-a92a-589f0c520a6b/scratchpad/`.
+Le copie IN ESECUZIONE stanno nello scratchpad di sessione; quelle in
+`scripts/night/` sono identiche e committate (provenienza). Se la
+sessione muore: rilanciare watchdog, judge_tranche e queue_harvest da
+`scripts/night/` — ogni pezzo riprende da dove era (resume per indice).
+
+## File di stato stabili (mai i file di output dei task)
+
+- `/tmp/tranche_status.log` — pietre miliari della tranche, incluso il
+  marker `DRY-RUN TRAINING` che la sonda CPT osserva
+- `/tmp/afternoon_status.log` — pietre miliari del pomeriggio
+- log grezzi: `/tmp/gen100k.log`, `/tmp/judge_tranche.log`,
+  `/tmp/judge_harvested.log`, `/tmp/relabel.log`, `/tmp/dryrun.log`
 
 ## Server attesi accesi
 
-- :8017 Qwen3.6-35B (generatore/etichettatore)
-- :8020 Gemma-4-31B (giudice; spento e riacceso dagli script al bisogno)
-- :9200 Llama 1B (repair di produzione SDG, serve al gate)
-- :9201 embedder SDG
-- :9225 Qwen3.8-27B: SOLO durante il relabel notturno, spento dopo
+- :8017 Qwen3.6-35B (generatore/etichettatore) — riparato dal guardiano con `kickstart -k`
+- :8020 Gemma-4-31B (giudice) — acceso/spento dalle guardie al bisogno
+- :9200 Llama 1B + :9201 embedder (SDG, servono a curate e al gate)
+- :9225 Qwen3.8-27B SOLO durante il relabel, spento dopo; il guardiano
+  della generazione viene ritirato PRIMA che salga
 
 ## Risultati attesi, in ordine
 
-1. `data/tranche1_judged.jsonl` completo (~09:00 del 20)
-2. `data/dataset_t1.jsonl` + `train/data/` + esito render_gate
-3. riga "DRY-RUN TRAINING: OK/FALLITO" nell'output di judge_tranche
+1. `data/tranche1_judged.jsonl` completo, OGNI riga con `index` (~08:00)
+2. `data/dataset_t1.jsonl` + `train/data/` + esito render_gate (exit 1 su FAIL)
+3. riga "DRY-RUN TRAINING: OK/FALLITO" in `/tmp/tranche_status.log`
 4. esito sonda CPT in `/tmp/cpt_probe_result.log`
-5. raccolte etichettate (~16:00), giudicate (~22:30)
-6. `data/dataset_v1.jsonl` + `data/preference_pairs.jsonl` (~04:00 del 21)
+5. raccolte etichettate, poi giudicate con guardia (pomeriggio/sera)
+6. `data/dataset_v1.jsonl` + `data/preference_pairs.jsonl` (~03:00 del 21):
+   ogni riga curata finisce in ESATTAMENTE uno dei due file
 
 ## Al risveglio / dopo compact / dopo crash
 
-- Stato rapido: `wc -l data/*.jsonl` e `tail /tmp/afternoon.log /tmp/judge_tranche.log`
-- Se qualcosa è morto: ogni pezzo riprende — generate va in append,
-  judge.py ha --resume per lotti interi, le code sono rilanciabili.
-- Il via al training (CPT se decretato, poi SFT) è di Roberto: gli si
-  porta dataset v1 + dry-run + sonda e si aspetta il suo "parti".
+- Stato rapido: `wc -l data/*.jsonl` e `tail /tmp/*_status.log`
+- Il via al training è di Roberto: prima si ricalcolano gli iters dal
+  train split vero (passo bloccante in PLAN.md), poi CPT se decretato,
+  poi SFT. Il modello locale è `train/model` (template identità già
+  iniettato e auto-verificato da `train/prepare_model.py`).
 - Il gate è `bench/repair_fires.py` nel repo SDG, intoccato, baseline
   22/42 con 0 harm (Llama 1B + F2 greedy).
+- Verdetto injection_meta validato per esecuzione alle 00:50: 17/19
+  accettati col prompt attuale (era 26%): la famiglia dell'astensione
+  sopravvive al giudice.

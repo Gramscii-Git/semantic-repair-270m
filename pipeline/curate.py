@@ -78,13 +78,54 @@ def malformed(line: str) -> str | None:
         return "spacing"
     if len(line) > 120:
         return "too long"
-    if not line[0].islower() and line.split()[0] not in ("I",):
+    # only an alphabetic capital is framing; a digit or symbol start is a
+    # legitimate label ("600 mg ibuprofen", "3rd grade math worksheets")
+    if (line[0].isalpha() and not line[0].islower()
+            and line.split()[0] not in ("I",)):
         return "capitalised"
     return None
 
 
 def normalize(matrix: np.ndarray) -> np.ndarray:
     return matrix / np.linalg.norm(matrix, axis=1, keepdims=True)
+
+
+def embed_many(embedder, texts: list[str]) -> np.ndarray:
+    """Batched: the server embeds a batch in about the time of one
+    answer, and this file places tens of thousands of short strings."""
+    out: list[list[float]] = []
+    for start in range(0, len(texts), 64):
+        out.extend(embedder.embed_queries(texts[start:start + 64]))
+    return normalize(np.array(out))
+
+
+def pair_up_minimal_pairs(rows: list[dict]) -> int:
+    """Retroactive group ids for minimal_pair rows generated before
+    generate.py started writing them: adjacent rows of the family, same
+    language, opposite labels, textually close, are the pair the
+    generator wrote — and twins split across train and test would let
+    the test score measure memory of a near-copy. Newer rows arrive with
+    a group already set and are left alone."""
+    from difflib import SequenceMatcher
+    paired = 0
+    previous = None
+    for row in rows:
+        if row.get("family") != "minimal_pair" or row.get("group"):
+            previous = None
+            continue
+        if (previous is not None
+                and previous["lang"] == row["lang"]
+                and bool(previous["requests"]) != bool(row["requests"])
+                and SequenceMatcher(None, previous["message"],
+                                    row["message"]).ratio() >= 0.55):
+            group = f"mp-retro:{hash(previous['message']) & 0xffffffff}"
+            previous["group"] = group
+            row["group"] = group
+            paired += 1
+            previous = None
+        else:
+            previous = row
+    return paired
 
 
 def main() -> None:
@@ -95,6 +136,9 @@ def main() -> None:
 
     rows = [json.loads(line) for line in
             (ROOT / args.source).read_text(encoding="utf-8").splitlines() if line]
+    paired = pair_up_minimal_pairs(rows)
+    if paired:
+        print(f"  minimal pairs given retroactive groups: {paired}")
     kept = [row for row in rows if row.get("verdict") == "ACCEPT"]
     dropped = {"judge": len(rows) - len(kept)}
 
@@ -118,42 +162,66 @@ def main() -> None:
     import random as _random
     _random.seed(SEED)
 
-    messages = normalize(np.array(
-        [embedder.embed_query(row["message"]) for row in survivors]))
+    # every message embedded once, in batches; the same matrix serves
+    # the geometry check, the near-dup check and the decontamination —
+    # re-embedding a subset later would pay tens of thousands of round
+    # trips for vectors this matrix already holds
+    messages = embed_many(embedder, [row["message"] for row in survivors])
     jury = sorted(_random.sample(range(len(survivors)),
                                  min(GEOMETRY_SAMPLE, len(survivors))))
     jury_matrix = messages[jury]
+    # a juror that is the row's own parallel twin (same group: a MASSIVE
+    # translation, the other half of a minimal pair) can only unfairly
+    # raise "against" — mask the whole group, not just the row itself
+    jury_groups = [survivors[j].get("group") for j in jury]
+
+    # all request lines embedded in one batched pass, then indexed per row
+    flat_lines: list[str] = []
+    line_spans: list[tuple[int, int]] = []
+    for row in survivors:
+        start = len(flat_lines)
+        flat_lines.extend(row["requests"])
+        line_spans.append((start, len(flat_lines)))
+    line_matrix = embed_many(embedder, flat_lines) if flat_lines else None
 
     # geometry: a line belongs to its own message more than to a fixed
     # jury of others
-    geometric = []
+    geometric, geometric_indices = [], []
     for index, row in enumerate(survivors):
         if not row["requests"]:
             geometric.append(row)
+            geometric_indices.append(index)
             continue
-        lines = normalize(np.array(
-            [embedder.embed_query(line) for line in row["requests"]]))
+        start, stop = line_spans[index]
+        lines = line_matrix[start:stop]
         own = lines @ messages[index]
         against = lines @ jury_matrix.T
         if index in jury:
             against[:, jury.index(index)] = -1.0
+        group = row.get("group")
+        if group:
+            for column, jury_group in enumerate(jury_groups):
+                if jury_group == group:
+                    against[:, column] = -1.0
         if np.all(own > against.max(axis=1)):
             geometric.append(row)
+            geometric_indices.append(index)
         else:
             dropped["geometry"] = dropped.get("geometry", 0) + 1
 
-    # duplicates, exact then near
-    seen, unique, vectors = set(), [], []
-    for row in geometric:
+    # duplicates, exact then near — on the vectors already computed
+    seen, unique, unique_indices = set(), [], []
+    for row, index in zip(geometric, geometric_indices):
         key = row["message"].strip().lower()
         if key in seen:
             dropped["duplicate"] = dropped.get("duplicate", 0) + 1
             continue
         seen.add(key)
         unique.append(row)
+        unique_indices.append(index)
+    vectors = []
     if unique:
-        matrix = normalize(np.array(
-            [embedder.embed_query(row["message"]) for row in unique]))
+        matrix = messages[unique_indices]
         keep = []
         for index, row in enumerate(unique):
             if keep and float(np.max(matrix[index] @ matrix[keep].T)) >= NEAR_DUPLICATE:
@@ -166,9 +234,9 @@ def main() -> None:
     # decontamination against every held-out question
     clean = []
     if unique:
-        gate = normalize(np.array(
-            [embedder.embed_query(q) for q in held_out_questions()]))
-        held = {q.strip().lower() for q in held_out_questions()}
+        questions = held_out_questions()
+        gate = embed_many(embedder, questions)
+        held = {q.strip().lower() for q in questions}
         similarity = np.array(vectors) @ gate.T
         for index, row in enumerate(unique):
             if (row["message"].strip().lower() in held
@@ -190,14 +258,25 @@ def main() -> None:
             if len(group) <= ceiling:
                 balanced.extend(group)
                 continue
+            # fill to the ceiling round-robin across sources: equal
+            # quotas would strand the headroom a small source cannot use
+            # and shrink the language below the ceiling it is owed —
+            # measured to invert the 1.3 invariant into 2.1 at scale
             per_source: dict[str, list[dict]] = {}
             for row in group:
                 per_source.setdefault(row.get("source", "synthetic"), []).append(row)
-            quota = max(1, ceiling // len(per_source))
-            trimmed = []
+            queues = []
             for source_rows in per_source.values():
                 _random.shuffle(source_rows)  # not the first written: a sample
-                trimmed.extend(source_rows[:quota])
+                queues.append(source_rows)
+            trimmed = []
+            while len(trimmed) < ceiling and queues:
+                for queue in list(queues):
+                    if len(trimmed) >= ceiling:
+                        break
+                    trimmed.append(queue.pop())
+                    if not queue:
+                        queues.remove(queue)
             dropped["language balance"] = dropped.get("language balance", 0) + \
                 len(group) - len(trimmed)
             balanced.extend(trimmed)

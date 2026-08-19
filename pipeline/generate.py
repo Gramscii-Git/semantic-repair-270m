@@ -52,7 +52,12 @@ BATCH = 10
 # so nothing else shares the budget.
 MAX_TOKENS = 2500
 
-LINE = re.compile(r"^MESSAGE:\s*(.+?)\s*\nREQUESTS:\s*(.+?)\s*$",
+# [ \t]* (never \s*) after the field names: \s crosses the newline, so an
+# EMPTY field would silently adopt the next stray line as its value —
+# measured in the wild as a row whose "message" was the English label of
+# the block above it. Requiring \S makes an empty field a failed match,
+# and a failed match is a dropped block, which is the honest outcome.
+LINE = re.compile(r"^MESSAGE:[ \t]*(\S.*?)\s*\nREQUESTS:[ \t]*(\S.*)",
                   re.MULTILINE | re.DOTALL)
 
 
@@ -81,16 +86,23 @@ def parse(text: str) -> list[dict]:
         if not match:
             continue
         message = match.group(1).strip()
-        # everything up to the next field is the label: a generator that
-        # wraps the requests onto a second line loses nothing for it
-        raw = " | ".join(
-            part.strip() for part in match.group(2).strip().splitlines()
-            if part.strip())
+        # the label may wrap onto continuation lines; join them up to the
+        # first blank line, past which anything is commentary, not label
+        lines = []
+        for piece in match.group(2).splitlines():
+            if not piece.strip():
+                break
+            lines.append(piece.strip())
+        raw = " | ".join(lines)
         if not message or not raw:
             continue
-        requests = [] if raw.upper() == "NONE" else [
-            part.strip() for part in raw.split("|") if part.strip()
-        ]
+        # NONE is filtered per item, not only as the whole label: the
+        # generator sometimes writes "none | brew coffee" for a mixed
+        # message, and a literal 'none' request line would teach the
+        # model to emit prose instead of the exact sentinel
+        parts = [part.strip() for part in raw.split("|")]
+        requests = [part for part in parts
+                    if part and part.upper().rstrip(".") != "NONE"]
         out.append({"message": message, "requests": requests})
     return out
 
@@ -152,6 +164,16 @@ def main() -> None:
                       flush=True)
                 continue
             rows = parse(answer)
+            # a minimal pair is two near-identical surfaces with opposite
+            # labels; without a shared group id the hash split can put
+            # one twin in train and the other in test, and the test score
+            # measures memory of a near-copy. Adjacent rows of a
+            # minimal_pair batch are the pair the generator wrote.
+            if family == "minimal_pair":
+                for k in range(0, len(rows) - 1, 2):
+                    pair = f"mp:{args.seed}:{index}:{k}"
+                    rows[k]["group"] = pair
+                    rows[k + 1]["group"] = pair
             for row in rows:
                 row.update(family=family, lang=lang, generator=name)
                 sink.write(json.dumps(row, ensure_ascii=False) + "\n")

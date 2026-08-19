@@ -89,8 +89,10 @@ def main() -> None:
     rows = [json.loads(line) for line in
             (ROOT / args.data).read_text(encoding="utf-8").splitlines() if line]
     print(f"== rendering {len(rows)} examples")
+    failures = 0
     for name, ok, detail in checks(rows):
         print(f"  {'PASS' if ok else 'FAIL'}  {name:<44} {detail}")
+        failures += not ok
 
     # Hostile and broken inputs, each with the outcome it must have.
     # Two different guarantees: a corrupted example has to be CAUGHT by a
@@ -117,9 +119,15 @@ def main() -> None:
         prompt = render.prompt_of("Italian", message)
         neutral = prompt.count(render.MARKER) == 1 and prompt.endswith(render.MARKER)
         print(f"  {'NEUTRALISED' if neutral else 'ESCAPED'}  {name}")
+        failures += not neutral
 
     splits = Counter(render.split_of(row) for row in rows)
     print(f"== splits {dict(splits)}")
+
+    # a gate that cannot fail is decoration: the callers branch on this
+    if failures:
+        print(f"render gate: {failures} FAILED checks")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

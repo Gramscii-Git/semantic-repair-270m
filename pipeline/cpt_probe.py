@@ -5,6 +5,13 @@
 The base model's grip on each language is measured where it is most
 comparable: MASSIVE's parallel sentences, the same content in all five
 languages, so a perplexity gap is a language gap and not a content gap.
+"Same content" is enforced, not hoped for: the sentence ids are chosen
+once from English and every other language is measured on exactly those
+parallel ids (a per-language shuffle would hand each language a
+different sample and add content noise to a threshold decision).
+
+Run after train/prepare_model.py: the probe loads the prepared local
+copy, the same artifact training will use.
 
 The criterion, fixed before the numbers exist: a language whose mean
 negative log-likelihood per token exceeds English by more than 1.6x has a
@@ -24,7 +31,7 @@ from mlx_lm import load
 
 from harvest import utterances
 
-MODEL = "unsloth/gemma-3-270m"
+MODEL = str(Path(__file__).resolve().parents[1] / "train" / "model")
 PER_LANGUAGE = 60
 
 
@@ -49,11 +56,19 @@ def main() -> None:
     import random
     random.seed(7)
     model, tokenizer = load(MODEL)
+    # the ids are drawn once, from English; every language is then
+    # measured on exactly those parallel sentences
+    english = utterances("en", PER_LANGUAGE)
+    groups = {u["group"] for u in english}
+    print(f"  parallel sample: {len(groups)} sentence ids", flush=True)
     scores = {}
     for lang in ("en", "it", "fr", "de", "es"):
-        texts = [u["text"] for u in utterances(lang, PER_LANGUAGE)]
+        rows = english if lang == "en" else utterances(
+            lang, PER_LANGUAGE, keep_groups=groups)
+        texts = [u["text"] for u in rows]
         scores[lang] = mean_nll(model, tokenizer, texts)
-        print(f"  {lang}: nll/token {scores[lang]:.3f}", flush=True)
+        print(f"  {lang}: nll/token {scores[lang]:.3f} "
+              f"({len(texts)} sentences)", flush=True)
     base = scores["en"]
     print("\nratio to English (CPT if > 1.6, watch if > 1.3):")
     for lang, s in scores.items():

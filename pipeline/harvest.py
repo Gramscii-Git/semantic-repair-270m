@@ -97,6 +97,42 @@ UTTERANCES:
 ANSWER = re.compile(r"^\s*(\d+)\s*[.)]\s*(.+?)\s*$", re.MULTILINE)
 
 
+def hf_headers() -> dict[str, str]:
+    """The datasets-server rate-limits anonymous callers hard (a real 429
+    arrived after 61 pages in testing); the locally stored HF token, when
+    present, buys the authenticated quota."""
+    token_path = Path.home() / ".cache" / "huggingface" / "token"
+    if token_path.exists():
+        token = token_path.read_text(encoding="utf-8").strip()
+        if token:
+            return {"Authorization": f"Bearer {token}"}
+    return {}
+
+
+def page(client: httpx.Client, params: dict) -> dict:
+    """One datasets-server page, insisting: transient transport errors
+    and 429s are retried with backoff, because a silent `break` on a
+    rate limit would truncate the pool and call it a corpus. Only a
+    persistently failing server raises — loud beats quietly small."""
+    for attempt in range(8):
+        try:
+            response = client.get(SERVER, params=params)
+        except httpx.HTTPError as e:
+            print(f"    transient at offset {params.get('offset')}: {e}; "
+                  "retry in 15s", flush=True)
+            time.sleep(15)
+            continue
+        if response.status_code == 200:
+            return response.json()
+        if response.status_code == 429:
+            time.sleep(45)
+            continue
+        print(f"    HTTP {response.status_code} at offset "
+              f"{params.get('offset')}; retry in 10s", flush=True)
+        time.sleep(10)
+    raise RuntimeError(f"datasets-server still failing after retries: {params}")
+
+
 def oasst_utterances(wanted_per_language: int) -> dict[str, list[dict]]:
     """Human messages to an assistant, one language at a time.
 
@@ -155,18 +191,28 @@ def presto_utterances(wanted_per_language: int) -> dict[str, list[dict]]:
     semantic parse is discarded exactly as MASSIVE's intents are: what we
     keep is how people said it. Nothing here is parallel, so each row is
     its own group."""
+    # The corpus is ordered action-first in blocks of thousands (measured:
+    # offset 0 is all Create_note, 60000 all Log_exercise), so stopping
+    # when the RAW pools look full means stopping after a handful of
+    # actions and then capping them — a few hundred rows per language
+    # dressed up as twelve hundred. The cap must apply WHILE collecting,
+    # and the walk must cover the whole corpus (num_rows_total, not a
+    # hardcoded ceiling): only post-cap fullness may end it early.
+    per_action = max(3, wanted_per_language // 25)
     pools: dict[str, list[dict]] = {lang: [] for lang in PRESTO_LOCALES.values()}
+    counts: dict[str, dict[str, int]] = {lang: {} for lang in pools}
     seen: set[str] = set()
-    with httpx.Client(timeout=120) as client:
-        offset = 0
+    with httpx.Client(timeout=120, headers=hf_headers()) as client:
+        offset, total = 0, None
         while any(len(p) < wanted_per_language for p in pools.values()):
-            response = client.get(SERVER, params={
+            if total is not None and offset >= total:
+                break
+            body = page(client, {
                 "dataset": PRESTO, "config": "default", "split": "train",
                 "offset": offset, "length": 100,
             })
-            if response.status_code != 200:
-                break
-            rows = response.json().get("rows", [])
+            total = body.get("num_rows_total", total)
+            rows = body.get("rows", [])
             if not rows:
                 break
             for row in rows:
@@ -177,41 +223,34 @@ def presto_utterances(wanted_per_language: int) -> dict[str, list[dict]]:
                 if not text or not locale:
                     continue
                 lang = PRESTO_LOCALES[locale]
+                if len(pools[lang]) >= wanted_per_language:
+                    continue
                 key = text.lower()
                 if key in seen:
                     continue
-                seen.add(key)
                 # the first word of PRESTO's parse names the action, and
                 # the corpus is clustered by it: keep it as the stratum
                 action = str(cells.get("targets") or "").split("(")[0].strip()
+                if counts[lang].get(action, 0) >= per_action:
+                    continue
+                seen.add(key)
+                counts[lang][action] = counts[lang].get(action, 0) + 1
                 pools[lang].append({
                     "text": text,
                     "group": f"presto:{hash(key) & 0xffffffff}",
                     "intent": action,
                 })
             offset += 100
-            if offset > 120000:
-                break
-    # breadth over the corpus, not the head of it: shuffle, then cap each
-    # action so one cluster cannot be the whole language
-    out: dict[str, list[dict]] = {}
+            time.sleep(0.2)  # 2.7k pages: pace them, courtesy beats a 429
     for lang, rows in pools.items():
         random.shuffle(rows)
-        per_action = max(3, wanted_per_language // 25)
-        counts: dict[str, int] = {}
-        kept = []
-        for item in rows:
-            if counts.get(item["intent"], 0) >= per_action:
-                continue
-            counts[item["intent"]] = counts.get(item["intent"], 0) + 1
-            kept.append(item)
-            if len(kept) >= wanted_per_language:
-                break
-        out[lang] = kept
-    return out
+        print(f"    presto {lang}: {len(rows)} rows over "
+              f"{len(counts[lang])} actions", flush=True)
+    return pools
 
 
-def utterances(lang: str, wanted: int) -> list[dict]:
+def utterances(lang: str, wanted: int,
+               keep_groups: set[str] | None = None) -> list[dict]:
     """Utterances for one language, each with the id it shares with its
     translations and the intent MASSIVE assigned it.
 
@@ -219,23 +258,30 @@ def utterances(lang: str, wanted: int) -> list[dict]:
     sentence exists in every language, and letting one language train
     while another tests would flatter cross-language scores with a
     sentence the model has already seen. The intent is metadata only —
-    never a target — used to keep alarms and music from dominating."""
-    # The corpus is ordered by intent, so taking the head would return a
-    # thousand alarm commands and call it a language. Read far more than
-    # wanted, then cap each intent: breadth first, depth second.
+    never a target — used to keep alarms and music from dominating.
+
+    keep_groups bypasses the shuffle-and-cap entirely and returns
+    exactly the rows sharing those parallel ids: the CPT probe uses it
+    so every language is measured on the SAME sentences, which is the
+    only way a perplexity gap is a language gap and not a sample gap."""
+    # The corpus is ordered by intent, so any early exit excludes whole
+    # intents — and the SAME intents in every language, because the
+    # ordering is shared (measured: a wanted*6 head had zero qa_factoid,
+    # zero email_*, zero recommendation_* in all five languages). The
+    # splits are small (~16k rows per language); read them whole, then
+    # shuffle and cap each intent: breadth first, depth second.
     pool: list[dict] = []
     seen: set[str] = set()
-    with httpx.Client(timeout=120) as client:
+    with httpx.Client(timeout=120, headers=hf_headers()) as client:
         for split in ("train", "test", "validation"):
-            offset = 0
-            while len(pool) < wanted * 6:
-                response = client.get(SERVER, params={
+            offset, total = 0, None
+            while total is None or offset < total:
+                body = page(client, {
                     "dataset": MASSIVE, "config": lang, "split": split,
                     "offset": offset, "length": 100,
                 })
-                if response.status_code != 200:
-                    break
-                rows = response.json().get("rows", [])
+                total = body.get("num_rows_total", total)
+                rows = body.get("rows", [])
                 if not rows:
                     break
                 for row in rows:
@@ -250,8 +296,9 @@ def utterances(lang: str, wanted: int) -> list[dict]:
                             "intent": cells.get("label_text") or "",
                         })
                 offset += 100
-            if len(pool) >= wanted * 6:
-                break
+                time.sleep(0.2)
+    if keep_groups is not None:
+        return [item for item in pool if item["group"] in keep_groups]
     random.shuffle(pool)
     per_intent = max(3, wanted // 40)
     counts: dict[str, int] = {}
@@ -303,20 +350,32 @@ def main() -> None:
             print(f"  {lang}: {len(pool)} utterances drawn", flush=True)
             for start in range(0, len(pool), BATCH):
                 batch = pool[start:start + BATCH]
-                listed = "\n".join(f"{i}. {item['text']}"
+                # fold each text onto one line: 4.5% of OASST prompts
+                # carry newlines, and an unfolded one masquerades as an
+                # extra numbered item, shifting every label after it —
+                # and the fold matches the surface render.py trains on
+                listed = "\n".join(f"{i}. {' '.join(item['text'].split())}"
                                    for i, item in enumerate(batch, 1))
                 filled = (PROMPT.replace("{language}", language)
                                 .replace("{utterances}", listed))
-                try:
-                    answer = chat(GENERATOR,
-                                  [{"role": "user", "content": filled}],
-                                  MAX_TOKENS)
-                except Exception as e:
-                    print(f"    batch at {start}: {e}", flush=True)
-                    continue
-                labels = {int(n): text.strip()
-                          for n, text in ANSWER.findall(answer)}
+                labels = {}
+                for attempt in range(3):
+                    try:
+                        answer = chat(GENERATOR,
+                                      [{"role": "user", "content": filled}],
+                                      MAX_TOKENS, timeout=300)
+                    except Exception as e:
+                        print(f"    batch at {start}: {e}; retry in 20s",
+                              flush=True)
+                        time.sleep(20)
+                        continue
+                    labels = {int(n): text.strip()
+                              for n, text in ANSWER.findall(answer)}
+                    if len(labels) == len(batch):
+                        break
                 if len(labels) != len(batch):
+                    print(f"    batch at {start}: dropped after 3 tries",
+                          flush=True)
                     continue
                 for index, item in enumerate(batch, 1):
                     raw = labels[index]

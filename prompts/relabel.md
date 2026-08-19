@@ -1,9 +1,9 @@
 You label real user utterances for a model that turns a message
 into the requests it explicitly carries.
 
-The utterances below are in {language}. For each one, write the requests
-it makes, one short canonical English line each, or NONE when it asks for
-nothing.
+Each utterance below is prefixed with the language it is written in. For
+each one, write the requests it makes, one short canonical English line
+each, or NONE when it asks for nothing.
 
 Rules for every line:
 - reuse the utterance's own words, translated into English. This is
