@@ -167,23 +167,23 @@ def main() -> None:
     for row in clean:
         by_language.setdefault(row["lang"], []).append(row)
     if by_language:
-        smallest = min(len(rows) for rows in by_language.values())
+        smallest = min(len(group) for group in by_language.values())
         ceiling = int(smallest * MAX_LANGUAGE_RATIO)
         balanced = []
-        for lang, rows in sorted(by_language.items()):
-            if len(rows) <= ceiling:
-                balanced.extend(rows)
+        for group in (by_language[lang] for lang in sorted(by_language)):
+            if len(group) <= ceiling:
+                balanced.extend(group)
                 continue
             per_source: dict[str, list[dict]] = {}
-            for row in rows:
+            for row in group:
                 per_source.setdefault(row.get("source", "synthetic"), []).append(row)
             quota = max(1, ceiling // len(per_source))
-            kept = []
+            trimmed = []
             for source_rows in per_source.values():
-                kept.extend(source_rows[:quota])
+                trimmed.extend(source_rows[:quota])
             dropped["language balance"] = dropped.get("language balance", 0) + \
-                len(rows) - len(kept)
-            balanced.extend(kept)
+                len(group) - len(trimmed)
+            balanced.extend(trimmed)
         clean = balanced
 
     out_path = ROOT / args.out
