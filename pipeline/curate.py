@@ -15,6 +15,10 @@ Four gates, all deterministic:
   first.
 - decontamination: nothing within 0.80 cosine of any held-out question the
   gate uses. The gate stays blind, permanently.
+- balance: no language may outweigh the smallest by more than a set
+  ratio. Sources arrive lopsided — one corpus covers four languages, the
+  next five, and English is over-served by both — and a model trained on
+  a lopsided mix is quietly a model for the language it saw most.
 
 The embedder is SDG's own, so the geometry these examples are checked in
 is the geometry they will be routed in.
@@ -42,6 +46,10 @@ FRAMING = ("the user", "user is", "user wants", "the request is",
            "asking for", "please ", "i will ", "here is")
 NEAR_DUPLICATE = 0.97
 CONTAMINATED = 0.80
+# How far the largest language may run ahead of the smallest before the
+# surplus is trimmed. Not 1.0: trimming to exact parity throws away good
+# data to buy a symmetry nothing needs.
+MAX_LANGUAGE_RATIO = 1.3
 
 
 def held_out_questions() -> list[str]:
@@ -153,6 +161,31 @@ def main() -> None:
                 continue
             clean.append(row)
 
+    # balance: trim the languages that ran ahead, keeping every source
+    # represented inside each one rather than cutting whichever came last
+    by_language: dict[str, list[dict]] = {}
+    for row in clean:
+        by_language.setdefault(row["lang"], []).append(row)
+    if by_language:
+        smallest = min(len(rows) for rows in by_language.values())
+        ceiling = int(smallest * MAX_LANGUAGE_RATIO)
+        balanced = []
+        for lang, rows in sorted(by_language.items()):
+            if len(rows) <= ceiling:
+                balanced.extend(rows)
+                continue
+            per_source: dict[str, list[dict]] = {}
+            for row in rows:
+                per_source.setdefault(row.get("source", "synthetic"), []).append(row)
+            quota = max(1, ceiling // len(per_source))
+            kept = []
+            for source_rows in per_source.values():
+                kept.extend(source_rows[:quota])
+            dropped["language balance"] = dropped.get("language balance", 0) + \
+                len(rows) - len(kept)
+            balanced.extend(kept)
+        clean = balanced
+
     out_path = ROOT / args.out
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", encoding="utf-8") as sink:
@@ -162,11 +195,17 @@ def main() -> None:
     print(f"{len(rows)} judged -> {len(clean)} kept")
     for reason, count in sorted(dropped.items(), key=lambda kv: -kv[1]):
         print(f"  dropped by {reason:<16} {count}")
-    families = {}
+    families, languages, sources = {}, {}, {}
     for row in clean:
         families[(row["lang"], row["family"])] = \
             families.get((row["lang"], row["family"]), 0) + 1
+        languages[row["lang"]] = languages.get(row["lang"], 0) + 1
+        sources[row.get("source", "synthetic")] = \
+            sources.get(row.get("source", "synthetic"), 0) + 1
     print(f"  cells covered {len(families)}")
+    print(f"  languages {dict(sorted(languages.items()))}")
+    for name, count in sorted(sources.items(), key=lambda kv: -kv[1]):
+        print(f"  source {name[:44]:<44} {count}")
 
 
 if __name__ == "__main__":
