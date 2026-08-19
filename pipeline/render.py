@@ -16,9 +16,13 @@ carries them in its weights, so the rules belong in the training data,
 not in every inference. What ships is a model you hand a message to, not
 a model you have to re-teach each time.
 
-Split is 90/5/5 by hash of the message, so an example lands in the same
-split whatever the run, and the near-duplicates curation left behind
-cannot straddle train and test.
+Split is 90/5/5 by hash, and by the semantic group where one exists. The
+harvested corpus is parallel: the same sentence appears in five
+languages under one id, so splitting by row would let a model train on
+the Italian and be tested on the German of a sentence it has already
+seen, and the cross-language score would measure memory rather than
+transfer. Synthetic examples have no group and fall back to the message
+itself.
 """
 
 import argparse
@@ -34,8 +38,9 @@ LANGUAGES = {"it": "Italian", "en": "English", "fr": "French",
 SENTINEL = "NO_REQUEST"
 
 
-def split_of(message: str) -> str:
-    digest = hashlib.sha256(message.strip().lower().encode()).hexdigest()
+def split_of(row: dict) -> str:
+    key = row.get("group") or row["message"].strip().lower()
+    digest = hashlib.sha256(key.encode()).hexdigest()
     bucket = int(digest[:8], 16) % 100
     if bucket < 90:
         return "train"
@@ -83,7 +88,7 @@ def main() -> None:
         for split in ("train", "valid", "test"):
             path = ROOT / args.out / style / f"{split}.jsonl"
             path.parent.mkdir(parents=True, exist_ok=True)
-            selected = [row for row in rows if split_of(row["message"]) == split]
+            selected = [row for row in rows if split_of(row) == split]
             with path.open("w", encoding="utf-8") as sink:
                 for row in selected:
                     sink.write(json.dumps(render(row), ensure_ascii=False) + "\n")

@@ -1,10 +1,27 @@
-# SemanticRepair — dataset and training spec (F0)
+# SemanticRepair — dataset and training spec
 
-A small model that turns a user message into the explicit requests it
-carries — one short canonical English line per request — or the NO_REQUEST
-sentinel when nothing is asked. Domain-agnostic on purpose: it learns
-forms, never topics. Downstream, an embedding router routes every line;
-the model never picks a capability and never sees one.
+**Multilingual request canonicalization with abstention.** Given a message
+in one of several languages, produce the requests it explicitly carries —
+one short canonical English line each, semantically conservative, free of
+the context it discarded — or the NO_REQUEST sentinel. Formally
+`f(message, language) -> {r1..rn} | NO_REQUEST`, where every `r` restates
+a request actually present, in English, without knowing what capabilities
+exist downstream. A line is not a label from a closed set, and not a
+function call against a known schema.
+
+Domain-agnostic on purpose: it learns forms, never topics. Downstream, an
+embedding router routes every line; the model never picks a capability and
+never sees one.
+
+**On novelty, stated carefully.** We are not aware of a small open model
+trained specifically for this task. The neighbours are close but do
+something else: query reformulation models paraphrase to widen retrieval
+recall (the opposite of the literal fidelity an embedding router needs);
+function-calling models require the schema they emit against; intent
+datasets classify into closed taxonomies; open intent extraction work
+exists and extracts unseen intents, but not the whole transformation —
+multilingual noisy input, requests only, conservative English, split,
+abstain.
 
 ## Candidates (comparative full SFT, same data, same gate)
 
@@ -90,14 +107,19 @@ document search (the SDG demo domains, reserved for the gate).
 
 Two sources, because neither alone is enough.
 
-- **Real utterances.** MASSIVE (Amazon Science, CC BY 4.0, mirrored as
-  `mteb/amazon_massive_intent`) is 51 languages of people talking to a
-  voice assistant. We keep the utterances, discard its sixty-intent
-  taxonomy — a closed label set is precisely what this model does not do
-  — and label them ourselves. People write "e scese l'oscurità" and mean
-  turn the lights on; a generator asked to invent messages writes in one
-  register however hard it is pushed. Attribution travels with the
-  dataset.
+- **Harvested human utterances.** MASSIVE (Amazon Science, CC BY 4.0,
+  mirrored as `mteb/amazon_massive_intent`): an English voice-assistant
+  corpus localized into fifty more languages by professional
+  translators. Human-written, not model-written — but parallel, not
+  independently collected per language, and the claim is worded that way
+  wherever it is published. We keep the utterances, discard the
+  sixty-intent taxonomy (a closed label set is precisely what this model
+  does not do), carry the intent as metadata so the mix can be checked
+  for being all alarms and music, and label the requests ourselves.
+  **Split by the shared id, never by row**: the same sentence exists in
+  five languages, and training on one while testing on another would
+  measure memory and call it cross-language transfer. Attribution travels
+  with the dataset.
 - **Synthetic messages**, for everything MASSIVE has none of: vents,
   statements, several requests at once, injections of both kinds, topic
   lures, code switching, negation, conditions, rambling, self-correction,
@@ -147,6 +169,14 @@ Tie-break rules, fixed before any number exists:
 `bench/repair_fires.py` in the SDG repo, untouched: 69 fires, greedy,
 2 replicas. PASS = covered ≥ 22/42 with 0 wrong on request-bearing fires
 and ≤ 4 wrong on none. The gate never enters training in any form.
+
+## The ablation that has to ship with it
+
+Same base, same hyperparameters, three datasets: synthetic only,
+harvested only, and both. It answers the question a reader will ask —
+whether the human corpus earns its place, or whether a generator writing
+its own messages is enough — and it is the difference between publishing
+a model and publishing a result.
 
 ## Measured, F1 (2026-08-19)
 

@@ -2,15 +2,23 @@
 
     python pipeline/harvest.py --per-language 600 [--out data/raw_massive.jsonl]
 
-MASSIVE (Amazon Science, CC BY 4.0) is 51 languages of real people talking
-to a voice assistant. We take the utterances and throw its intent labels
-away: a closed taxonomy of sixty intents is what this model deliberately
-does not do. What the teacher adds is our own label — the requests the
-utterance carries, one canonical English line each, or none.
+MASSIVE (Amazon Science, CC BY 4.0) is an English corpus of people
+talking to a voice assistant, localized into fifty more languages by
+professional translators. So it is human-written rather than model-
+written, and parallel rather than independently collected: the same
+sentence exists in every language under one id. Both facts matter — the
+first is why it is worth harvesting, the second is why its rows must be
+split by that id and never by language.
 
-Real phrasing is the point. A generator asked to invent messages writes
-in one register however hard it is pushed; people write "e scese
-l'oscurità" and mean turn the lights on. Synthetic generation still covers
+We keep the utterances and discard the sixty-intent taxonomy, which is
+exactly what this model does not do; the intent rides along as metadata,
+so a dataset can be checked for being all alarms and music. What the
+teacher adds is our own label: the requests the utterance carries, one
+canonical English line each, or none.
+
+Human phrasing is the point. A generator asked to invent messages writes
+in one register however hard it is pushed; the corpus has "e scese
+l'oscurità" for turn the lights on. Synthetic generation still covers
 what MASSIVE has none of: vents, statements, several requests at once,
 injections, code switching, self-corrections.
 
@@ -72,9 +80,16 @@ UTTERANCES:
 ANSWER = re.compile(r"^\s*(\d+)\s*[.)]\s*(.+?)\s*$", re.MULTILINE)
 
 
-def utterances(lang: str, wanted: int) -> list[str]:
-    """Distinct utterances for one language, drawn across the splits."""
-    found: list[str] = []
+def utterances(lang: str, wanted: int) -> list[dict]:
+    """Utterances for one language, each with the id it shares with its
+    translations and the intent MASSIVE assigned it.
+
+    The id is what keeps a parallel group together later: the same
+    sentence exists in every language, and letting one language train
+    while another tests would flatter cross-language scores with a
+    sentence the model has already seen. The intent is metadata only —
+    never a target — used to keep alarms and music from dominating."""
+    found: list[dict] = []
     seen: set[str] = set()
     with httpx.Client(timeout=120) as client:
         for split in ("train", "test", "validation"):
@@ -90,11 +105,16 @@ def utterances(lang: str, wanted: int) -> list[str]:
                 if not rows:
                     break
                 for row in rows:
-                    text = (row["row"].get("text") or "").strip()
+                    cells = row["row"]
+                    text = (cells.get("text") or "").strip()
                     key = text.lower()
                     if text and key not in seen:
                         seen.add(key)
-                        found.append(text)
+                        found.append({
+                            "text": text,
+                            "group": f"massive:{split}:{cells.get('id')}",
+                            "intent": cells.get("label_text") or "",
+                        })
                 offset += 100
             if len(found) >= wanted:
                 break
@@ -120,8 +140,8 @@ def main() -> None:
             print(f"  {lang}: {len(pool)} utterances drawn", flush=True)
             for start in range(0, len(pool), BATCH):
                 batch = pool[start:start + BATCH]
-                listed = "\n".join(f"{i}. {text}"
-                                   for i, text in enumerate(batch, 1))
+                listed = "\n".join(f"{i}. {item['text']}"
+                                   for i, item in enumerate(batch, 1))
                 filled = (PROMPT.replace("{language}", language)
                                 .replace("{utterances}", listed))
                 try:
@@ -135,14 +155,15 @@ def main() -> None:
                           for n, text in ANSWER.findall(answer)}
                 if len(labels) != len(batch):
                     continue
-                for index, message in enumerate(batch, 1):
+                for index, item in enumerate(batch, 1):
                     raw = labels[index]
                     requests = [] if raw.upper() == "NONE" else [
                         part.strip() for part in raw.split("|") if part.strip()
                     ]
                     sink.write(json.dumps({
-                        "message": message, "requests": requests,
+                        "message": item["text"], "requests": requests,
                         "family": "massive_real", "lang": lang,
+                        "group": item["group"], "intent": item["intent"],
                         "generator": "qwen3.6-35b",
                         "source": "mteb/amazon_massive_intent (CC BY 4.0)",
                     }, ensure_ascii=False) + "\n")
