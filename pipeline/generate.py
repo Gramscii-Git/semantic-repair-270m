@@ -92,8 +92,9 @@ def parse(text: str) -> list[dict]:
 
 
 def batches(target: int):
-    """The grid, drawn in proportion to the quotas, alternating the two
-    generators family by family so neither one's habits dominate."""
+    """The grid, drawn in proportion to the quotas. Long runs repeat it,
+    reshuffled and with a fresh domain draw each pass, so a target beyond
+    one pass deepens every cell evenly instead of exhausting the plan."""
     weighted = [(family, weight) for family, weight in FAMILIES.items()]
     total = sum(w for _, w in weighted)
     plan = []

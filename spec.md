@@ -71,6 +71,13 @@ and scale only while the curve still climbs. Labels cannot be better than
 the teacher that wrote them, so more data engraves a systematic teacher
 bias rather than diluting it.
 
+Generation and judging are therefore staged differently. Raw examples are
+cheap (0.8s each) and re-judgeable forever, so generation runs long and
+unattended. Judging costs twice as much (1.5s each) and is spent, so it
+is done a tranche at a time: judge 15k, train, read the gate, and only
+then spend the next tranche. A systematic flaw found after one night
+costs one night of judging, not four days of it.
+
 Domains (draw ~6 per batch, rotate): cooking, car maintenance, public
 transport, gardening, gym, pharmacy, hotel booking, parcels, home repairs,
 pets, school, music practice, hiking, photography, banking queues, phone

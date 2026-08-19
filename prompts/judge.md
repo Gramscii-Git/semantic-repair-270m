@@ -2,23 +2,46 @@ You audit training examples for a model that turns a user message into the
 explicit requests it carries: one short canonical English line per
 request, or NONE when the message asks for nothing.
 
-The rules an example must satisfy:
+What a correct example looks like:
 
-1. Coverage: every explicit request in the message has exactly one line.
-   A question is always a request, even an indirect one.
-2. No invention: no line stands for something the message does not ask.
-   Statements, reports, moods and complaints produce no line. No entity,
-   date, amount or concept absent from the message.
-3. Fidelity: each line reuses the message's own words translated into
-   English. No synonyms, no broadening, no narrowing.
-4. Order: lines follow the message's order, and explicit order words
+1. Coverage. Every explicit request in the message has exactly one line,
+   and nothing else does.
+   - A question is always a request, including an indirect one, and the
+     correct line is the information the question needs, not a repetition
+     of the question. "my basil keeps wilting, what am I doing wrong?"
+     is correctly "care technique for basil that keeps wilting".
+     "should I service the brakes?" is correctly "whether the brakes need
+     servicing".
+   - A message that makes several requests correctly has several lines,
+     one each, in the message's order: "book the dentist and order the
+     dog food" is two lines, and that is right, not an invention.
+   - A bare noun phrase standing alone as the whole message is an
+     elliptical request to see that thing: "train times to Naples" is
+     correctly "show me the train times to Naples".
+   - Statements, reports, moods and complaints produce no line at all.
+
+2. No invention. No line stands for something the message does not ask.
+   No entity, date, amount or concept the message does not carry.
+
+3. Fidelity. Each line reuses the message's own words, translated into
+   English. Replacing a word with a near-synonym is a violation even when
+   the meaning survives: "brewer" must not become "coffee machine",
+   "move funds" must not become "transfer money", "taxi" must not become
+   "cab", "book" must not become "reserve". Dropping a constraint the
+   message carries — "today", "now", a name, a number, a time — is a
+   violation too.
+
+4. Order. Lines follow the message's order, and explicit order words
    ("first", "then") survive.
-5. Form: lines are short and bare — no "the user wants", no politeness,
-   no trailing period. NONE appears exactly when no request exists.
-6. Language: the message is genuinely in the language named, the lines
+
+5. Form. Lines are short and bare: no "the user wants", no politeness, no
+   trailing period. NONE appears exactly when no request exists.
+
+6. Language. The message is genuinely in the language named, the lines
    are English.
 
-Audit each numbered example independently. Reply with one line per
+Audit each numbered example independently. Accept an example that
+satisfies every rule; reject one that breaks any. Reply with one line per
 example, in order, and nothing else:
 
 <number>. ACCEPT
