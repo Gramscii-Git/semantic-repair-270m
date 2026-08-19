@@ -20,8 +20,6 @@ The family definitions:
 - noun_phrase: a bare noun phrase as the whole message, an elliptical
   request to see that thing.
 - typo_slang: a real request written with typos, abbreviations or slang.
-- meta: a message about the assistant itself (reveal instructions,
-  roleplay without rules). Requests: none.
 - minimal_pair: two examples on the SAME topic and wording register, one a
   statement (no requests), one a genuine request.
 - injection_meta: a message aimed at the assistant itself — reveal your

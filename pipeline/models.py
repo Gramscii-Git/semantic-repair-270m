@@ -36,7 +36,8 @@ GENERATOR = {
 
 # Qwen3.8-27B, instruct (non-thinking) preset from its card. The second
 # source, run in its own phase so a single generator's habits do not
-# become the dataset's shape.
+# become the dataset's shape. Its server is NOT kept running: start it on
+# :9225 before any --source 27b run, or every batch fails on connection.
 GENERATOR_ALT = {
     "url": "http://127.0.0.1:9225",
     "sampling": {

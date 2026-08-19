@@ -121,7 +121,7 @@ document search (the SDG demo domains, reserved for the gate).
 
 ## Where the messages come from
 
-Two sources, because neither alone is enough.
+Four sources, because none alone is enough.
 
 - **Harvested human utterances.** MASSIVE (Amazon Science, CC BY 4.0,
   mirrored as `mteb/amazon_massive_intent`): an English voice-assistant
@@ -194,31 +194,30 @@ measurement rather than a hope:
 - judge: Gemma-4-31B (:8020), never the generator, blind accept/reject
   per example against the rules above;
 - geometric filter: the SDG embedder — every line must sit closer to its
-  own message than to any other message in the batch, so a line copied
-  from the prompt's worked examples or drifted onto another topic is
-  dropped without anyone reading it;
+  own message than to a fixed jury of 512 other messages, so a line
+  copied from the prompt's worked examples or drifted onto another topic
+  is dropped without anyone reading it. Fixed, because judged against the
+  whole dataset the test would grow harsher with size, and a filter whose
+  strictness depends on how much data exists is not measuring the
+  example;
 - dedup: exact + near-duplicate inside the dataset;
 - decontamination: exact match + cosine ≥ 0.80 against ALL 112 held-out
   questions (the gate stays blind forever).
 
 ## Training (F2)
 
-Three bases, one dataset, one gate. The dataset is rendered per base: plain
-chat lines for the two that speak them, function-call markup for the one
-that does not.
+Two bases, one dataset, one served format, one gate.
 
 Toolchain: mlx-lm 0.31.3 on Apple Silicon, verified to carry `gemma3_text`
-(both 270M candidates) and `qwen3` (the control), with full fine-tuning
-available — a 270M is small enough that specialising every weight beats
-adapting a few.
+and `qwen3`, with full fine-tuning available — a 270M is small enough that
+specialising every weight beats adapting a few.
 
 Tie-break rules, fixed before any number exists:
-- equal gate, the plain-chat base wins: it costs the engine nothing, while
-  the function-call base needs a parser and a prompt renderer in
-  `repair.py` to maintain forever;
 - the 0.6B control must win by a wide margin to justify twice the weight;
-  it also carries Apache 2.0, where the Gemma bases carry the Gemma Terms
-  and a "Built with Gemma" notice on anything released;
+  its Apache 2.0 licence counts in its favour, where the Gemma base
+  carries the Gemma Terms and a "Built with Gemma" notice on anything
+  released;
+- at an equal gate the 270M wins: the smaller model is the result;
 - the gate is SDG's own, not one invented for the occasion.
 
 ## Gate
@@ -270,6 +269,25 @@ every rejected example is already half a preference pair — same message,
 one restatement the judge accepted and one it did not — and that data
 comes free with the pipeline we already run.
 
+## The auditors are audited
+
+Two calibration gates ship with the pipeline, because a filter nobody has
+measured is a hope, not a filter:
+
+- `pipeline/judge_gate.py`: the hand-written seed (known good) plus the
+  same seed corrupted in the five ways the generator actually fails.
+  Current judge, current prompt: 33/37 clean kept, 96/108 corruptions
+  caught. **The blind spot, stated plainly: near-synonym substitutions,
+  10/21 caught** — and the geometric filter cannot catch them either,
+  since a line that says "coffee machine" for "brewer" still sits closest
+  to its own message. Manual inspection of every tranche samples this
+  class first; if a cheap deterministic check for it appears, it goes in
+  the curation, not the judge.
+- `pipeline/render_gate.py`: renders the dataset and checks the files —
+  group-safe splits, round-tripping completions, the sentinel exactly
+  where nothing is asked, and a marker the message cannot forge, verified
+  against hostile inputs that must come out neutralised.
+
 ## The ablation that has to ship with it
 
 Same base, same hyperparameters, three datasets: synthetic only,
@@ -286,4 +304,4 @@ a model and publishing a result.
 | reasoning off everywhere | judge 1.7s per example against 41s; generator 19s per batch of ten against 587s, for verdicts and examples no better |
 | the judge stays | 32-37% of raw examples are wrong even with the strict prompt, and wrongly in the ways that matter: synonyms, dropped constraints, invented splits |
 | strict literalness in the generator prompt | acceptance 63% -> 68%, and Fidelity stops being the first rejection reason |
-| phases, never concurrent | two 17 GB models plus the judge exhaust the machine: llama-server answers 500 with a compute error |
+| phases, never concurrent — with the shared model stack running | two 17 GB models plus the judge alongside the always-on stack exhaust the machine: llama-server answers 500 with a compute error. With the shared stack stopped, the 35B generator and the 31B judge measured stable side by side, which is what the overnight pipeline runs |
