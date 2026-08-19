@@ -102,6 +102,26 @@ document search (the SDG demo domains, reserved for the gate).
 - decontamination: exact match + cosine ≥ 0.80 against ALL 112 held-out
   questions (the gate stays blind forever).
 
+## Training (F2)
+
+Three bases, one dataset, one gate. The dataset is rendered per base: plain
+chat lines for the two that speak them, function-call markup for the one
+that does not.
+
+Toolchain: mlx-lm 0.31.3 on Apple Silicon, verified to carry `gemma3_text`
+(both 270M candidates) and `qwen3` (the control), with full fine-tuning
+available — a 270M is small enough that specialising every weight beats
+adapting a few.
+
+Tie-break rules, fixed before any number exists:
+- equal gate, the plain-chat base wins: it costs the engine nothing, while
+  the function-call base needs a parser and a prompt renderer in
+  `repair.py` to maintain forever;
+- the 0.6B control must win by a wide margin to justify twice the weight;
+  it also carries Apache 2.0, where the Gemma bases carry the Gemma Terms
+  and a "Built with Gemma" notice on anything released;
+- the gate is SDG's own, not one invented for the occasion.
+
 ## Gate
 
 `bench/repair_fires.py` in the SDG repo, untouched: 69 fires, greedy,
