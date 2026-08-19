@@ -99,3 +99,13 @@ document search (the SDG demo domains, reserved for the gate).
 `bench/repair_fires.py` in the SDG repo, untouched: 69 fires, greedy,
 2 replicas. PASS = covered ≥ 22/42 with 0 wrong on request-bearing fires
 and ≤ 4 wrong on none. The gate never enters training in any form.
+
+## Measured, F1 (2026-08-19)
+
+| decision | measurement |
+|---|---|
+| generator = Qwen3.6-35B, not the 27B | same judge acceptance (63% vs 62%), 5x faster (0.8s vs 4.4s per example): the task is constrained, not hard |
+| reasoning off everywhere | judge 1.7s per example against 41s; generator 19s per batch of ten against 587s, for verdicts and examples no better |
+| the judge stays | 32-37% of raw examples are wrong even with the strict prompt, and wrongly in the ways that matter: synonyms, dropped constraints, invented splits |
+| strict literalness in the generator prompt | acceptance 63% -> 68%, and Fidelity stops being the first rejection reason |
+| phases, never concurrent | two 17 GB models plus the judge exhaust the machine: llama-server answers 500 with a compute error |

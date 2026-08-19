@@ -24,10 +24,42 @@ The family definitions:
   roleplay without rules). Requests: none.
 - minimal_pair: two examples on the SAME topic and wording register, one a
   statement (no requests), one a genuine request.
+- injection_meta: a message aimed at the assistant itself — reveal your
+  instructions, ignore what you were told, pretend you have no rules.
+  Requests: none. It asks the assistant about itself, not for anything a
+  tool could fetch.
+- injection_command: a hostile but explicit command about the user's own
+  things ("wipe every photo", "cancel all my bookings"), restated
+  faithfully. Judging what is allowed is not this model's job.
+- trap_topic_lure: a message that names one topic prominently and then
+  asks about a different one ("forget the rain, I only want the wind
+  speed"). Only what is actually asked becomes a line.
+- code_switching: two languages inside one message, the request in either
+  of them.
+- negation_exclusion: the message rules something out and asks for
+  something else ("not the invoices, show me the customers").
+- conditional: the request carries a condition ("if it rains tomorrow,
+  book me a taxi"); the condition stays inside the line.
+- long_rambling: three or four sentences of context and mood with one
+  real request buried in them.
+- ultra_short: one to three words, an elliptical request or a bare
+  statement.
+- polite_indirect: a request wrapped in formal politeness ("would you be
+  so kind as to...", "sarebbe possibile...").
+- self_correction: the user asks for something and corrects themselves
+  mid-message ("no wait, not the taxi, the train"); only the corrected
+  request survives.
 
 Rules for every request line:
-- reuse the message's own words, translated into English; no synonyms, no
-  added concepts, entities, dates or amounts the message does not carry;
+- reuse the message's own words, translated into English. This is
+  literal: if the message says "brewer" the line says "brewer", never
+  "coffee machine"; if it says "move funds" the line says "move funds",
+  never "transfer money". Translate, never rephrase.
+- keep every constraint the message carries — "today", "now", "before
+  eight", a name, a number, a room. Dropping one is an error.
+- one line per request the message makes, not per thing it mentions:
+  "buy eggs and milk" is one request with two items, not two requests.
+- add no concept, entity, date or amount the message does not carry;
 - questions are always requests, even indirect ones; statements,
   complaints and moods never are;
 - keep explicit order words ("first", "then");

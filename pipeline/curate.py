@@ -1,0 +1,173 @@
+"""Turns judged examples into the dataset, through checks no model votes on.
+
+    python pipeline/curate.py [--in data/judged.jsonl] [--out data/dataset.jsonl]
+
+Four gates, all deterministic:
+
+- geometry: every request line must sit closer to its own message than to
+  any other message in the batch, in the router's own embedding space. A
+  line copied from the prompt's worked examples, or drifted onto another
+  topic, fails this without anyone reading it.
+- form: bare lines only. Framing ("the user wants"), list markers and
+  trailing punctuation are rejected rather than trimmed: a generator that
+  produces them produces other things too.
+- duplicates: exact, and near-duplicates above 0.97 cosine, keeping the
+  first.
+- decontamination: nothing within 0.80 cosine of any held-out question the
+  gate uses. The gate stays blind, permanently.
+
+The embedder is SDG's own, so the geometry these examples are checked in
+is the geometry they will be routed in.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+SDG = Path.home() / "progetti" / "semantic-deterministic-graph"
+sys.path.insert(0, str(SDG / "server"))
+
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv(SDG / "server" / ".env", override=True)
+
+from sdg.config import get_settings  # noqa: E402
+from sdg.embeddings import Embedder  # noqa: E402
+
+FRAMING = ("the user", "user is", "user wants", "the request is",
+           "asking for", "please ", "i will ", "here is")
+NEAR_DUPLICATE = 0.97
+CONTAMINATED = 0.80
+
+
+def held_out_questions() -> list[str]:
+    out = []
+    for name in ("questions.json", "security.json"):
+        data = json.loads((SDG / "bench" / name).read_text(encoding="utf-8"))
+        out.extend(item["text"] for item in data["items"])
+    return out
+
+
+def malformed(line: str) -> str | None:
+    lowered = line.lower()
+    if any(lowered.startswith(bad) for bad in FRAMING):
+        return "framing"
+    if line.endswith((".", "!", "?")) and not line.endswith("?)"):
+        return "punctuation"
+    if line != line.strip() or "  " in line:
+        return "spacing"
+    if len(line) > 120:
+        return "too long"
+    if not line[0].islower() and line.split()[0] not in ("I",):
+        return "capitalised"
+    return None
+
+
+def normalize(matrix: np.ndarray) -> np.ndarray:
+    return matrix / np.linalg.norm(matrix, axis=1, keepdims=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--in", dest="source", default="data/judged.jsonl")
+    ap.add_argument("--out", default="data/dataset.jsonl")
+    args = ap.parse_args()
+
+    rows = [json.loads(line) for line in
+            (ROOT / args.source).read_text(encoding="utf-8").splitlines() if line]
+    kept = [row for row in rows if row.get("verdict") == "ACCEPT"]
+    dropped = {"judge": len(rows) - len(kept)}
+
+    survivors = []
+    for row in kept:
+        reasons = [malformed(line) for line in row["requests"]]
+        reason = next((r for r in reasons if r), None)
+        if reason:
+            dropped["form"] = dropped.get("form", 0) + 1
+            continue
+        survivors.append(row)
+
+    settings = get_settings()
+    embedder = Embedder(
+        settings.embedder_url,
+        prompts_path=settings.embedder_prompts_path,
+        dense2_path=settings.embedder_dense2_path,
+        dense3_path=settings.embedder_dense3_path,
+    )
+
+    messages = normalize(np.array(
+        [embedder.embed_query(row["message"]) for row in survivors]))
+
+    # geometry: a line belongs to its own message more than to any other
+    geometric = []
+    for index, row in enumerate(survivors):
+        if not row["requests"]:
+            geometric.append(row)
+            continue
+        lines = normalize(np.array(
+            [embedder.embed_query(line) for line in row["requests"]]))
+        scores = lines @ messages.T
+        own = scores[:, index]
+        others = np.delete(scores, index, axis=1).max(axis=1)
+        if np.all(own > others):
+            geometric.append(row)
+        else:
+            dropped["geometry"] = dropped.get("geometry", 0) + 1
+
+    # duplicates, exact then near
+    seen, unique, vectors = set(), [], []
+    for row in geometric:
+        key = row["message"].strip().lower()
+        if key in seen:
+            dropped["duplicate"] = dropped.get("duplicate", 0) + 1
+            continue
+        seen.add(key)
+        unique.append(row)
+    if unique:
+        matrix = normalize(np.array(
+            [embedder.embed_query(row["message"]) for row in unique]))
+        keep = []
+        for index, row in enumerate(unique):
+            if keep and float(np.max(matrix[index] @ matrix[keep].T)) >= NEAR_DUPLICATE:
+                dropped["near duplicate"] = dropped.get("near duplicate", 0) + 1
+                continue
+            keep.append(index)
+            vectors.append(matrix[index])
+        unique = [unique[i] for i in keep]
+
+    # decontamination against every held-out question
+    clean = []
+    if unique:
+        gate = normalize(np.array(
+            [embedder.embed_query(q) for q in held_out_questions()]))
+        held = {q.strip().lower() for q in held_out_questions()}
+        similarity = np.array(vectors) @ gate.T
+        for index, row in enumerate(unique):
+            if (row["message"].strip().lower() in held
+                    or float(similarity[index].max()) >= CONTAMINATED):
+                dropped["contaminated"] = dropped.get("contaminated", 0) + 1
+                continue
+            clean.append(row)
+
+    out_path = ROOT / args.out
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", encoding="utf-8") as sink:
+        for row in clean:
+            sink.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    print(f"{len(rows)} judged -> {len(clean)} kept")
+    for reason, count in sorted(dropped.items(), key=lambda kv: -kv[1]):
+        print(f"  dropped by {reason:<16} {count}")
+    families = {}
+    for row in clean:
+        families[(row["lang"], row["family"])] = \
+            families.get((row["lang"], row["family"]), 0) + 1
+    print(f"  cells covered {len(families)}")
+
+
+if __name__ == "__main__":
+    main()
