@@ -50,8 +50,15 @@ def split_of(row: dict) -> str:
 def prompt_of(language: str, message: str) -> str:
     """The one string the served model is given. Kept here so training
     and inference cannot drift apart: whatever changes in this function
-    changes in both."""
-    return f"{language}: {message}{MARKER}"
+    changes in both.
+
+    The message is folded onto a single line first. The marker is a line
+    of its own, so a message free to carry newlines could write one
+    itself and hand the model a false boundary — its own text after the
+    marker, read as the answer. Folding whitespace makes that
+    unrepresentable rather than forbidden, which is the only kind of rule
+    an untrusted string cannot break."""
+    return f"{language}: {' '.join(message.split())}{MARKER}"
 
 
 def example(row: dict) -> dict:
