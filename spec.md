@@ -127,7 +127,14 @@ Two sources, because neither alone is enough.
   convincingly ("Create a 18 Uhr note", "Make a note for mi abuela").
   Its semantic parse is discarded as MASSIVE's intents are. Nothing in it
   is parallel, so each row is its own group.
-- **Synthetic messages**, now for what neither corpus has: vents,
+- **OpenAssistant OASST1** (Apache 2.0): messages people actually typed to
+  an assistant, in all five languages, with the model-written rows flagged
+  so they can be excluded. Its register is the one the others miss —
+  open-ended asks, follow-ups that only make sense after the previous
+  turn, questions phrased at length — and it is the only harvested source
+  that covers Italian with text written in Italian rather than translated
+  into it. We take the prompter side only, never the answers.
+- **Synthetic messages**, now for what none of the corpora has: vents,
   statements with nothing asked, several requests at once, injections of
   both kinds, topic lures, negation, conditions, rambling, noun phrases,
   minimal pairs.
@@ -157,8 +164,9 @@ measurement rather than a hope:
   behaviour is to restate them faithfully and let the router decide.
   Mapping OOS to NO_REQUEST would teach the opposite, so it is never a
   training target.
-- **Multi3NLU++** (CC BY 4.0): multi-request generalisation on domains
-  and formulations never trained on.
+- **Multi3NLU++** (CC BY 4.0, University of Edinburgh): multi-request
+  generalisation on domains and formulations never trained on. Only its
+  test split is served, which settles the question of what to do with it.
 - **SDG's own 112 held-out questions**, the gate.
 
 ## Pipeline roles

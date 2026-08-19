@@ -52,6 +52,13 @@ SERVER = "https://datasets-server.huggingface.co/rows"
 MASSIVE = "mteb/amazon_massive_intent"
 PRESTO = "fathyshalab/google-presto"
 PRESTO_LOCALES = {"en-US": "en", "de-DE": "de", "es-ES": "es", "fr-FR": "fr"}
+# OpenAssistant OASST1, Apache 2.0: messages people actually wrote to an
+# assistant, in all five languages, with the model-written ones flagged so
+# they can be left out. Its parquet is one file, which beats paging an API
+# for a language that is under one percent of the corpus.
+OASST = ("https://huggingface.co/api/datasets/OpenAssistant/oasst1"
+         "/parquet/default/train/0.parquet")
+OASST_MIN, OASST_MAX = 8, 400
 
 BATCH = 10
 MAX_TOKENS = 1200
@@ -86,6 +93,51 @@ UTTERANCES:
 """
 
 ANSWER = re.compile(r"^\s*(\d+)\s*[.)]\s*(.+?)\s*$", re.MULTILINE)
+
+
+def oasst_utterances(wanted_per_language: int) -> dict[str, list[dict]]:
+    """Human messages to an assistant, one language at a time.
+
+    Only the prompter side: what a person typed, never what a model
+    answered. Rows the corpus itself marks as deleted or synthetic are
+    left out, and so are messages too long to be a request rather than a
+    brief — the long tail is real, but a dataset made of essays teaches a
+    270M the wrong shape."""
+    import pyarrow.parquet as pq
+
+    cache = ROOT / "data" / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    local = cache / "oasst1-train.parquet"
+    if not local.exists():
+        with httpx.Client(timeout=600, follow_redirects=True) as client:
+            local.write_bytes(client.get(OASST).content)
+
+    table = pq.read_table(local)
+    columns = table.column_names
+    rows = table.to_pylist()
+    pools: dict[str, list[dict]] = {lang: [] for lang in LANGUAGES}
+    seen: set[str] = set()
+    for row in rows:
+        lang = row.get("lang")
+        if lang not in pools or len(pools[lang]) >= wanted_per_language:
+            continue
+        if row.get("role") != "prompter":
+            continue
+        if row.get("deleted") or ("synthetic" in columns and row.get("synthetic")):
+            continue
+        text = (row.get("text") or "").strip()
+        if not OASST_MIN <= len(text) <= OASST_MAX:
+            continue
+        key = text.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        pools[lang].append({
+            "text": text,
+            "group": f"oasst:{row.get('message_id')}",
+            "intent": "",
+        })
+    return pools
 
 
 def presto_utterances(wanted_per_language: int) -> dict[str, list[dict]]:
@@ -174,7 +226,8 @@ def utterances(lang: str, wanted: int) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-language", type=int, default=600)
-    ap.add_argument("--corpus", choices=["massive", "presto"], default="massive")
+    ap.add_argument("--corpus", choices=["massive", "presto", "oasst"],
+                    default="massive")
     ap.add_argument("--out", default="data/raw_massive.jsonl")
     ap.add_argument("--seed", type=int, default=5)
     args = ap.parse_args()
@@ -183,18 +236,25 @@ def main() -> None:
     out_path = ROOT / args.out
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    presto_pools = (presto_utterances(args.per_language)
-                    if args.corpus == "presto" else {})
-    source = (f"{MASSIVE} (CC BY 4.0)" if args.corpus == "massive"
-              else f"{PRESTO} (CC BY 4.0)")
-    family = "massive_real" if args.corpus == "massive" else "presto_native"
+    pools = {}
+    if args.corpus == "presto":
+        pools = presto_utterances(args.per_language)
+    elif args.corpus == "oasst":
+        pools = oasst_utterances(args.per_language)
+    source = {
+        "massive": f"{MASSIVE} (CC BY 4.0)",
+        "presto": f"{PRESTO} (CC BY 4.0)",
+        "oasst": "OpenAssistant/oasst1 (Apache 2.0)",
+    }[args.corpus]
+    family = {"massive": "massive_real", "presto": "presto_native",
+              "oasst": "oasst_human"}[args.corpus]
 
     written = 0
     started = time.perf_counter()
     with out_path.open("a", encoding="utf-8") as sink:
         for lang, language in LANGUAGES.items():
-            pool = (presto_pools.get(lang, []) if args.corpus == "presto"
-                    else utterances(lang, args.per_language))
+            pool = (utterances(lang, args.per_language)
+                    if args.corpus == "massive" else pools.get(lang, []))
             if not pool:
                 continue
             print(f"  {lang}: {len(pool)} utterances drawn", flush=True)
