@@ -63,9 +63,22 @@ def main() -> None:
     out_path = ROOT / args.out
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
+    # Resume: whatever is already judged stays judged, so a restarted run
+    # (a crashed server, a stopped machine) picks up where it left off
+    # instead of paying the hours again.
+    done = 0
+    if out_path.exists():
+        done = sum(1 for line in out_path.read_text(encoding="utf-8")
+                   .splitlines() if line)
+        done -= done % BATCH  # an interrupted batch is redone whole
+    if done:
+        print(f"  resuming after {done} already judged", flush=True)
+        rows_all = rows
+        rows = rows_all[done:]
+
     accepted = 0
     started = time.perf_counter()
-    with out_path.open("w", encoding="utf-8") as sink:
+    with out_path.open("a" if done else "w", encoding="utf-8") as sink:
         for start in range(0, len(rows), BATCH):
             batch = rows[start:start + BATCH]
             filled = prompt.replace("{examples}", render(batch))
@@ -87,9 +100,9 @@ def main() -> None:
                 accepted += verdict == "ACCEPT"
                 sink.write(json.dumps(row, ensure_ascii=False) + "\n")
             sink.flush()
-            done = start + len(batch)
-            print(f"  judged {done:>5}/{len(rows)}  accepted {accepted:>5}  "
-                  f"{(time.perf_counter() - started) / done:.2f}s/example",
+            progress = start + len(batch)
+            print(f"  judged {progress:>5}/{len(rows)}  accepted {accepted:>5}  "
+                  f"{(time.perf_counter() - started) / progress:.2f}s/example",
                   flush=True)
 
     minutes = (time.perf_counter() - started) / 60
