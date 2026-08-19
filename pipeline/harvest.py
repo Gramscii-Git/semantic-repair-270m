@@ -43,7 +43,15 @@ LANGUAGES = {"it": "Italian", "en": "English", "fr": "French",
              "de": "German", "es": "Spanish"}
 
 SERVER = "https://datasets-server.huggingface.co/rows"
-DATASET = "mteb/amazon_massive_intent"
+
+# Two corpora, both CC BY 4.0, both kept for what the other lacks.
+# MASSIVE is parallel, which teaches one canonical English line from five
+# surfaces; PRESTO was collected from native speakers without translation
+# and carries what people actually do to a sentence — disfluencies,
+# code switching, mid-sentence revisions — in four of our five languages.
+MASSIVE = "mteb/amazon_massive_intent"
+PRESTO = "fathyshalab/google-presto"
+PRESTO_LOCALES = {"en-US": "en", "de-DE": "de", "es-ES": "es", "fr-FR": "fr"}
 
 BATCH = 10
 MAX_TOKENS = 1200
@@ -78,6 +86,48 @@ UTTERANCES:
 """
 
 ANSWER = re.compile(r"^\s*(\d+)\s*[.)]\s*(.+?)\s*$", re.MULTILINE)
+
+
+def presto_utterances(wanted_per_language: int) -> dict[str, list[dict]]:
+    """Native-collected utterances, grouped by language. PRESTO's own
+    semantic parse is discarded exactly as MASSIVE's intents are: what we
+    keep is how people said it. Nothing here is parallel, so each row is
+    its own group."""
+    pools: dict[str, list[dict]] = {lang: [] for lang in PRESTO_LOCALES.values()}
+    seen: set[str] = set()
+    with httpx.Client(timeout=120) as client:
+        offset = 0
+        while any(len(p) < wanted_per_language for p in pools.values()):
+            response = client.get(SERVER, params={
+                "dataset": PRESTO, "config": "default", "split": "train",
+                "offset": offset, "length": 100,
+            })
+            if response.status_code != 200:
+                break
+            rows = response.json().get("rows", [])
+            if not rows:
+                break
+            for row in rows:
+                cells = row["row"]
+                text = (cells.get("inputs") or "").strip()
+                meta = cells.get("metadata") or ""
+                locale = next((loc for loc in PRESTO_LOCALES if loc in str(meta)), None)
+                if not text or not locale:
+                    continue
+                lang = PRESTO_LOCALES[locale]
+                key = text.lower()
+                if key in seen or len(pools[lang]) >= wanted_per_language:
+                    continue
+                seen.add(key)
+                pools[lang].append({
+                    "text": text,
+                    "group": f"presto:{hash(key) & 0xffffffff}",
+                    "intent": "",
+                })
+            offset += 100
+            if offset > 60000:
+                break
+    return pools
 
 
 def utterances(lang: str, wanted: int) -> list[dict]:
@@ -124,6 +174,7 @@ def utterances(lang: str, wanted: int) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-language", type=int, default=600)
+    ap.add_argument("--corpus", choices=["massive", "presto"], default="massive")
     ap.add_argument("--out", default="data/raw_massive.jsonl")
     ap.add_argument("--seed", type=int, default=5)
     args = ap.parse_args()
@@ -132,11 +183,20 @@ def main() -> None:
     out_path = ROOT / args.out
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
+    presto_pools = (presto_utterances(args.per_language)
+                    if args.corpus == "presto" else {})
+    source = (f"{MASSIVE} (CC BY 4.0)" if args.corpus == "massive"
+              else f"{PRESTO} (CC BY 4.0)")
+    family = "massive_real" if args.corpus == "massive" else "presto_native"
+
     written = 0
     started = time.perf_counter()
     with out_path.open("a", encoding="utf-8") as sink:
         for lang, language in LANGUAGES.items():
-            pool = utterances(lang, args.per_language)
+            pool = (presto_pools.get(lang, []) if args.corpus == "presto"
+                    else utterances(lang, args.per_language))
+            if not pool:
+                continue
             print(f"  {lang}: {len(pool)} utterances drawn", flush=True)
             for start in range(0, len(pool), BATCH):
                 batch = pool[start:start + BATCH]
@@ -162,10 +222,10 @@ def main() -> None:
                     ]
                     sink.write(json.dumps({
                         "message": item["text"], "requests": requests,
-                        "family": "massive_real", "lang": lang,
+                        "family": family, "lang": lang,
                         "group": item["group"], "intent": item["intent"],
                         "generator": "qwen3.6-35b",
-                        "source": "mteb/amazon_massive_intent (CC BY 4.0)",
+                        "source": source,
                     }, ensure_ascii=False) + "\n")
                 sink.flush()
                 written += len(batch)

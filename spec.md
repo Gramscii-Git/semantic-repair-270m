@@ -120,13 +120,46 @@ Two sources, because neither alone is enough.
   five languages, and training on one while testing on another would
   measure memory and call it cross-language transfer. Attribution travels
   with the dataset.
-- **Synthetic messages**, for everything MASSIVE has none of: vents,
-  statements, several requests at once, injections of both kinds, topic
-  lures, code switching, negation, conditions, rambling, self-correction,
+- **PRESTO** (`fathyshalab/google-presto`, CC BY 4.0): collected from
+  native speakers without translation, in four of our five languages, and
+  it carries what people actually do to a sentence — disfluencies, mid-
+  sentence revisions, and code switching that no generator invents
+  convincingly ("Create a 18 Uhr note", "Make a note for mi abuela").
+  Its semantic parse is discarded as MASSIVE's intents are. Nothing in it
+  is parallel, so each row is its own group.
+- **Synthetic messages**, now for what neither corpus has: vents,
+  statements with nothing asked, several requests at once, injections of
+  both kinds, topic lures, negation, conditions, rambling, noun phrases,
   minimal pairs.
 
-Both go through the same judge, the same geometric filter and the same
-decontamination, and both carry their source in every row.
+All three go through the same judge, the same geometric filter and the
+same decontamination, and every row carries its source.
+
+**What we deliberately do not train on, and why.** DailyDialog is
+CC BY-NC-SA 4.0 and BlendX is GPL-2.0: both would answer real needs
+(statement against request, hard multi-intent) and both would put a
+non-commercial or a viral clause on everything downstream. Our synthetic
+families cover the same phenomena at a licence we can release under. If
+either is ever wanted, the way in is to redistribute ids and our labels
+rather than their text. JILDA 2.0 (native Italian dialogue, the one thing
+MASSIVE's translated Italian cannot give) is not on the Hub and needs
+acquiring by hand: worth doing, not worth blocking on.
+
+## Held out for evaluation, never for training
+
+Corpora kept whole and unseen, so a claim about generalisation is a
+measurement rather than a hope:
+
+- **CLINC150** (CC BY 3.0), used for one property and never as labels:
+  its out-of-scope queries are *requests* that a particular assistant
+  cannot serve. A model that turns them into NO_REQUEST has learned to
+  judge capability, which is precisely what it must not do. Correct
+  behaviour is to restate them faithfully and let the router decide.
+  Mapping OOS to NO_REQUEST would teach the opposite, so it is never a
+  training target.
+- **Multi3NLU++** (CC BY 4.0): multi-request generalisation on domains
+  and formulations never trained on.
+- **SDG's own 112 held-out questions**, the gate.
 
 ## Pipeline roles
 
