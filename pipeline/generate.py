@@ -81,7 +81,11 @@ def parse(text: str) -> list[dict]:
         if not match:
             continue
         message = match.group(1).strip()
-        raw = match.group(2).strip().splitlines()[0].strip()
+        # everything up to the next field is the label: a generator that
+        # wraps the requests onto a second line loses nothing for it
+        raw = " | ".join(
+            part.strip() for part in match.group(2).strip().splitlines()
+            if part.strip())
         if not message or not raw:
             continue
         requests = [] if raw.upper() == "NONE" else [
@@ -92,9 +96,8 @@ def parse(text: str) -> list[dict]:
 
 
 def batches(target: int):
-    """The grid, drawn in proportion to the quotas. Long runs repeat it,
-    reshuffled and with a fresh domain draw each pass, so a target beyond
-    one pass deepens every cell evenly instead of exhausting the plan."""
+    """One plan, drawn in proportion to the quotas and sized to the
+    target: every cell gets its share of batches up front, shuffled."""
     weighted = [(family, weight) for family, weight in FAMILIES.items()]
     total = sum(w for _, w in weighted)
     plan = []

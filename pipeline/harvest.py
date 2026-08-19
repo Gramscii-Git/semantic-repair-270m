@@ -115,6 +115,7 @@ def oasst_utterances(wanted_per_language: int) -> dict[str, list[dict]]:
     table = pq.read_table(local)
     columns = table.column_names
     rows = table.to_pylist()
+    random.shuffle(rows)  # thread order is not a sample
     pools: dict[str, list[dict]] = {lang: [] for lang in LANGUAGES}
     seen: set[str] = set()
     for row in rows:
@@ -168,18 +169,37 @@ def presto_utterances(wanted_per_language: int) -> dict[str, list[dict]]:
                     continue
                 lang = PRESTO_LOCALES[locale]
                 key = text.lower()
-                if key in seen or len(pools[lang]) >= wanted_per_language:
+                if key in seen:
                     continue
                 seen.add(key)
+                # the first word of PRESTO's parse names the action, and
+                # the corpus is clustered by it: keep it as the stratum
+                action = str(cells.get("targets") or "").split("(")[0].strip()
                 pools[lang].append({
                     "text": text,
                     "group": f"presto:{hash(key) & 0xffffffff}",
-                    "intent": "",
+                    "intent": action,
                 })
             offset += 100
-            if offset > 60000:
+            if offset > 120000:
                 break
-    return pools
+    # breadth over the corpus, not the head of it: shuffle, then cap each
+    # action so one cluster cannot be the whole language
+    out: dict[str, list[dict]] = {}
+    for lang, rows in pools.items():
+        random.shuffle(rows)
+        per_action = max(3, wanted_per_language // 25)
+        counts: dict[str, int] = {}
+        kept = []
+        for item in rows:
+            if counts.get(item["intent"], 0) >= per_action:
+                continue
+            counts[item["intent"]] = counts.get(item["intent"], 0) + 1
+            kept.append(item)
+            if len(kept) >= wanted_per_language:
+                break
+        out[lang] = kept
+    return out
 
 
 def utterances(lang: str, wanted: int) -> list[dict]:
@@ -191,14 +211,17 @@ def utterances(lang: str, wanted: int) -> list[dict]:
     while another tests would flatter cross-language scores with a
     sentence the model has already seen. The intent is metadata only —
     never a target — used to keep alarms and music from dominating."""
-    found: list[dict] = []
+    # The corpus is ordered by intent, so taking the head would return a
+    # thousand alarm commands and call it a language. Read far more than
+    # wanted, then cap each intent: breadth first, depth second.
+    pool: list[dict] = []
     seen: set[str] = set()
     with httpx.Client(timeout=120) as client:
         for split in ("train", "test", "validation"):
             offset = 0
-            while len(found) < wanted:
+            while len(pool) < wanted * 6:
                 response = client.get(SERVER, params={
-                    "dataset": DATASET, "config": lang, "split": split,
+                    "dataset": MASSIVE, "config": lang, "split": split,
                     "offset": offset, "length": 100,
                 })
                 if response.status_code != 200:
@@ -212,15 +235,26 @@ def utterances(lang: str, wanted: int) -> list[dict]:
                     key = text.lower()
                     if text and key not in seen:
                         seen.add(key)
-                        found.append({
+                        pool.append({
                             "text": text,
                             "group": f"massive:{split}:{cells.get('id')}",
                             "intent": cells.get("label_text") or "",
                         })
                 offset += 100
-            if len(found) >= wanted:
+            if len(pool) >= wanted * 6:
                 break
-    return found[:wanted]
+    random.shuffle(pool)
+    per_intent = max(3, wanted // 40)
+    counts: dict[str, int] = {}
+    found = []
+    for item in pool:
+        if counts.get(item["intent"], 0) >= per_intent:
+            continue
+        counts[item["intent"]] = counts.get(item["intent"], 0) + 1
+        found.append(item)
+        if len(found) >= wanted:
+            break
+    return found
 
 
 def main() -> None:

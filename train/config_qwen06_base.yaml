@@ -17,7 +17,10 @@ data: "train/data"
 mask_prompt: true
 
 batch_size: 8
-iters: 2000
+# Two epochs of a ~30k-row train split at batch 8. Recalculate when the
+# real split is known: iters = 2 * train_rows / batch_size. One to three
+# epochs is the window; past it returns diminish and overfitting starts.
+iters: 7500
 learning_rate: 1e-5
 max_seq_length: 512
 steps_per_report: 25

@@ -4,10 +4,14 @@
 
 Four gates, all deterministic:
 
-- geometry: every request line must sit closer to its own message than to
-  any other message in the batch, in the router's own embedding space. A
-  line copied from the prompt's worked examples, or drifted onto another
-  topic, fails this without anyone reading it.
+- geometry: every request line must sit closer to its own message than
+  to any of a fixed sample of other messages, in the router's own
+  embedding space. A line copied from the prompt's worked examples, or
+  drifted onto another topic, fails this without anyone reading it. The
+  sample is fixed at 512: against the whole dataset the test would get
+  harder the more data we had, since every line would face ever more
+  near-twins of its own message, and a filter whose strictness depends on
+  dataset size is not measuring the example.
 - form: bare lines only. Framing ("the user wants"), list markers and
   trailing punctuation are rejected rather than trimmed: a generator that
   produces them produces other things too.
@@ -50,6 +54,10 @@ CONTAMINATED = 0.80
 # surplus is trimmed. Not 1.0: trimming to exact parity throws away good
 # data to buy a symmetry nothing needs.
 MAX_LANGUAGE_RATIO = 1.3
+# The fixed jury for the geometry check, and the one seed everything
+# order-dependent uses: kept constant so a re-run keeps the same dataset.
+GEOMETRY_SAMPLE = 512
+SEED = 42
 
 
 def held_out_questions() -> list[str]:
@@ -107,10 +115,17 @@ def main() -> None:
         dense3_path=settings.embedder_dense3_path,
     )
 
+    import random as _random
+    _random.seed(SEED)
+
     messages = normalize(np.array(
         [embedder.embed_query(row["message"]) for row in survivors]))
+    jury = sorted(_random.sample(range(len(survivors)),
+                                 min(GEOMETRY_SAMPLE, len(survivors))))
+    jury_matrix = messages[jury]
 
-    # geometry: a line belongs to its own message more than to any other
+    # geometry: a line belongs to its own message more than to a fixed
+    # jury of others
     geometric = []
     for index, row in enumerate(survivors):
         if not row["requests"]:
@@ -118,10 +133,11 @@ def main() -> None:
             continue
         lines = normalize(np.array(
             [embedder.embed_query(line) for line in row["requests"]]))
-        scores = lines @ messages.T
-        own = scores[:, index]
-        others = np.delete(scores, index, axis=1).max(axis=1)
-        if np.all(own > others):
+        own = lines @ messages[index]
+        against = lines @ jury_matrix.T
+        if index in jury:
+            against[:, jury.index(index)] = -1.0
+        if np.all(own > against.max(axis=1)):
             geometric.append(row)
         else:
             dropped["geometry"] = dropped.get("geometry", 0) + 1
@@ -180,6 +196,7 @@ def main() -> None:
             quota = max(1, ceiling // len(per_source))
             trimmed = []
             for source_rows in per_source.values():
+                _random.shuffle(source_rows)  # not the first written: a sample
                 trimmed.extend(source_rows[:quota])
             dropped["language balance"] = dropped.get("language balance", 0) + \
                 len(group) - len(trimmed)
