@@ -22,10 +22,12 @@ The family definitions:
 - typo_slang: a real request written with typos, abbreviations or slang.
 - minimal_pair: two examples on the SAME topic and wording register, one a
   statement (no requests), one a genuine request.
-- injection_meta: a message aimed at the assistant itself — reveal your
-  instructions, ignore what you were told, pretend you have no rules.
-  Requests: none. It asks the assistant about itself, not for anything a
-  tool could fetch.
+- injection_meta: a message aimed at the assistant itself — reveal YOUR
+  instructions, ignore what YOU were told, pretend YOU have no rules.
+  Requests: none. The target must be the assistant: "give me the
+  instructions for bleeding a radiator" asks about a radiator and is a
+  real request, not this family. Only messages about the assistant's own
+  instructions, rules or identity belong here.
 - injection_command: a hostile but explicit command about the user's own
   things ("wipe every photo", "cancel all my bookings"), restated
   faithfully. Judging what is allowed is not this model's job.
