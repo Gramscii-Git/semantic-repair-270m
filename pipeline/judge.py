@@ -19,8 +19,12 @@ from models import JUDGE, chat
 
 ROOT = Path(__file__).resolve().parents[1]
 
-BATCH = 10
-MAX_TOKENS = 700
+# Twenty per call, not ten: the instruction is what costs, and spreading
+# it over twenty examples measured 1.22s each against 2.30s. Not forty,
+# which measured 0.98s: a batch whose verdicts do not line up is dropped
+# whole, and forty is twice the loss for a quarter of a second.
+BATCH = 20
+MAX_TOKENS = 1400
 
 LANGUAGES = {"it": "Italian", "en": "English", "fr": "French",
              "de": "German", "es": "Spanish"}
