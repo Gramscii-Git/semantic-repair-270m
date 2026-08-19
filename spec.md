@@ -86,6 +86,26 @@ recycling, printers, wifi, coffee machines, plumbing, electricians,
 taxis, laundry. Never: invoices, sales, clients, refunds, weather, wind,
 document search (the SDG demo domains, reserved for the gate).
 
+## Where the messages come from
+
+Two sources, because neither alone is enough.
+
+- **Real utterances.** MASSIVE (Amazon Science, CC BY 4.0, mirrored as
+  `mteb/amazon_massive_intent`) is 51 languages of people talking to a
+  voice assistant. We keep the utterances, discard its sixty-intent
+  taxonomy — a closed label set is precisely what this model does not do
+  — and label them ourselves. People write "e scese l'oscurità" and mean
+  turn the lights on; a generator asked to invent messages writes in one
+  register however hard it is pushed. Attribution travels with the
+  dataset.
+- **Synthetic messages**, for everything MASSIVE has none of: vents,
+  statements, several requests at once, injections of both kinds, topic
+  lures, code switching, negation, conditions, rambling, self-correction,
+  minimal pairs.
+
+Both go through the same judge, the same geometric filter and the same
+decontamination, and both carry their source in every row.
+
 ## Pipeline roles
 
 - generator: Qwen3.6-35B (:8017), its card's non-thinking preset, strict
