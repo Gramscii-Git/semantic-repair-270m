@@ -29,6 +29,7 @@ abstain.
 |---|---|---|
 | google/functiongemma-270m-it | 270M | built for structured function calling; 3→19/42 on the fire bench just by adding worked examples in its own markup |
 | google/gemma-3-270m-it | 270M | same body, generalist head: may retain the multilinguality the function-calling post-training eroded |
+| google/gemma-3-270m | 270M | the base, no instruct tuning at all. Past a thousand training rows the instruct layer is overwritten anyway, and its chat habits pull against a one-line system turn; with thirty thousand rows the base is a candidate, not a curiosity |
 | Qwen/Qwen3-0.6B | 0.6B | 2.2× larger control: tells us what the extra grams buy |
 
 Baseline to beat: Llama-3.2-1B + F2 prompt, greedy — 22/42 covered,
@@ -210,6 +211,46 @@ Tie-break rules, fixed before any number exists:
 `bench/repair_fires.py` in the SDG repo, untouched: 69 fires, greedy,
 2 replicas. PASS = covered ≥ 22/42 with 0 wrong on request-bearing fires
 and ≤ 4 wrong on none. The gate never enters training in any form.
+
+## Training decisions, and the reading behind them
+
+- **Full fine-tuning, not adapters.** Adapters exist to spare memory a
+  270M does not need, and full fine-tuning is the choice "where maximum
+  accuracy is required".
+- **Learning rate 1e-5.** The widely quoted 2e-4 is a LoRA figure; full
+  fine-tuning wants lower, and every weight moving at 2e-4 on a 270M
+  would erase more than it teaches.
+- **One to three epochs.** Past that the returns diminish and overfitting
+  starts; our 2000 iterations at batch 8 sit around 1.6 epochs of a
+  ten-thousand-row split.
+- **Prompt masking on.** The model is graded on the requests it writes,
+  never on echoing the message. First run must check the loss is not
+  identically zero, which is what a masking mistake looks like.
+- **The checkpoint is chosen by the gate, never by validation loss.** The
+  usual advice is early stopping on eval loss; we have measured, on an
+  earlier project, that val loss points at the wrong checkpoint. Loss
+  tells us training is working; the fire bench tells us the model is.
+
+## Why there is no reinforcement learning phase
+
+Two independent reasons, both worth writing down because RL is the
+obvious next thing to reach for.
+
+- **Size.** RL is not recommended below 1.5B: a model that small does not
+  reliably produce the intermediate reasoning the method leans on. Ours
+  is 270M by design.
+- **Reward hacking.** The only reward available to us is the routing
+  margin, and optimising it directly is a textbook invitation to game it:
+  a model rewarded for lines that route confidently learns to emit lines
+  that route confidently, whether or not they restate what was asked.
+  That is precisely the failure the judge exists to catch, and RL would
+  reward it. Supervised learning on judged labels keeps fidelity and
+  routability separate, which is the whole point.
+
+If a second stage is ever wanted, preference tuning is the honest one:
+every rejected example is already half a preference pair — same message,
+one restatement the judge accepted and one it did not — and that data
+comes free with the pipeline we already run.
 
 ## The ablation that has to ship with it
 

@@ -1,0 +1,25 @@
+# Full fine-tuning of the BASE google/gemma-3-270m on the chat rendering.
+# Unsloth’s rule of thumb: past a thousand rows the base model is the
+# better start, because the instruct tuning gets overwritten anyway and
+# its chat habits fight a one-line system turn. We have thirty thousand,
+# so the base earns a seat rather than an assumption.
+# A 270M is small enough to specialise every weight: adapters exist to
+# spare memory this task does not need.
+model: "google/gemma-3-270m"
+train: true
+fine_tune_type: full
+data: "train/chat"
+
+# Prompt masking: the model is graded on the requests it writes, never on
+# reciting the message back.
+mask_prompt: true
+
+batch_size: 8
+iters: 2000
+learning_rate: 1e-5
+max_seq_length: 512
+steps_per_report: 25
+steps_per_eval: 200
+save_every: 200
+adapter_path: "runs/gemma3-270m-base"
+seed: 42
