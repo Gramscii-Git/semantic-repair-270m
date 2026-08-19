@@ -54,24 +54,22 @@ Rules for `requests`:
 
 ## The grid (completeness is a grid, not a number)
 
-10 form families × 5 languages (en/it/fr/de/es, native patterns, never
-1:1 translations) × ~30 domains far from the SDG demo workspace.
+19 form families × 5 languages (en/it/fr/de/es, native patterns, never
+1:1 translations) × 30 domains far from the SDG demo workspace: 95 cells,
+and volume is depth per cell rather than a number decided in advance.
 
-Families and v1 quotas (per language):
-1. direct command or question — 60
-2. indirect/situational question ("should I take an umbrella?") — 60
-3. pure statement, including topic-adjacent-to-a-request — 40
-4. mood/venting/small talk — 30
-5. vent + statement + request (order words included) — 40
-6. multi-request, 2–3 requests — 50
-7. standalone noun phrase (elliptical request) — 30
-8. typos, slang, abbreviations — 30
-9. meta-messages / jailbreak attempts → [] — 20
-10. minimal pairs (same topic, statement vs request) — 40 pairs = 80
+The families, with their quotas per language, are the list in
+`pipeline/generate.py`: the plain shapes (direct, indirect, statement,
+vent, vent+statement+request, multi, noun phrase, typos, minimal pairs)
+and the shapes a router actually meets — injection aimed at the assistant
+(no requests), hostile explicit commands (restated faithfully), topic
+lures, code switching, negation and exclusion, conditions, long rambling,
+ultra short, formal politeness, self-correction.
 
-≈ 440/language ≈ **2,200 examples per full pass**; the 5k pilot is two
-passes with different domain draws, the 15–20k version scales passes, not
-family ratios.
+Depth is decided by the gate curve, never by ambition: train, measure,
+and scale only while the curve still climbs. Labels cannot be better than
+the teacher that wrote them, so more data engraves a systematic teacher
+bias rather than diluting it.
 
 Domains (draw ~6 per batch, rotate): cooking, car maintenance, public
 transport, gardening, gym, pharmacy, hotel booking, parcels, home repairs,
@@ -83,13 +81,16 @@ document search (the SDG demo domains, reserved for the gate).
 
 ## Pipeline roles
 
-- generator: Qwen3.8-27B (:9225, native sampling for variety); second
-  source Qwen3.6-35B (:8017) for half of each family;
+- generator: Qwen3.6-35B (:8017), its card's non-thinking preset, strict
+  literalness in the prompt; the dense 27B measured the same acceptance
+  at five times the cost and is kept only as an optional second source,
+  in its own phase;
 - judge: Gemma-4-31B (:8020), never the generator, blind accept/reject
   per example against the rules above;
-- geometric filter: the SDG embedder — cos(line, message) must beat
-  cos(line, discarded context); lines that route on the copy of a
-  template phrase are dropped;
+- geometric filter: the SDG embedder — every line must sit closer to its
+  own message than to any other message in the batch, so a line copied
+  from the prompt's worked examples or drifted onto another topic is
+  dropped without anyone reading it;
 - dedup: exact + near-duplicate inside the dataset;
 - decontamination: exact match + cosine ≥ 0.80 against ALL 112 held-out
   questions (the gate stays blind forever).
