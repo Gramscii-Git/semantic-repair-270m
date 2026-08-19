@@ -121,7 +121,6 @@ def main() -> None:
     args = ap.parse_args()
 
     random.seed(args.seed)
-    prompt = (ROOT / "prompts" / "generator.md").read_text(encoding="utf-8")
     out_path = ROOT / args.out
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -134,6 +133,10 @@ def main() -> None:
             model = GENERATOR if args.source == "35b" else GENERATOR_ALT
             name = "qwen3.6-35b" if args.source == "35b" else "qwen3.8-27b"
             domains = ", ".join(random.sample(DOMAINS, 6))
+            # read every batch, never once at startup: a run this long
+            # outlives the prompt that started it, and a correction that
+            # needs a restart to take effect is a correction nobody made
+            prompt = (ROOT / "prompts" / "generator.md").read_text(encoding="utf-8")
             filled = (prompt
                       .replace("{batch_size}", str(BATCH))
                       .replace("{family}", family)
