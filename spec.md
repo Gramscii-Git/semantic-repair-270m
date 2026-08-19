@@ -23,17 +23,19 @@ exists and extracts unseen intents, but not the whole transformation —
 multilingual noisy input, requests only, conservative English, split,
 abstain.
 
-## Candidates: base models only
+## The candidate: one base model
 
-| model | size | why it is in the race |
+| model | size | why |
 |---|---|---|
-| unsloth/gemma-3-270m | 270M | the one we intend to ship. Base, not instruct: past a thousand training rows the instruct layer is overwritten anyway, its chat habits pull against a fifteen-token prompt, and a base carries no template to fight. Served from the mirror because Google's own repo is manually gated, and a release nobody can reproduce without an approval is not a release |
-| Qwen/Qwen3-0.6B-Base | 0.6B | the control that says what twice the weight buys, at Apache 2.0 where the Gemma bases carry the Gemma Terms |
+| unsloth/gemma-3-270m | 270M | base, not instruct: past a thousand training rows the instruct layer is overwritten anyway, its chat habits pull against a fifteen-token prompt, and a base carries no template to fight. Served from the mirror because Google's own repo is manually gated, and a release nobody can reproduce without an approval is not a release |
 
-Instruct variants are out of the race entirely, and with them
-FunctionGemma: its base *is* gemma-3-270m, so the only thing it would
-have added is a function-call markup that SDG would need a parser for,
-maintained forever, to say what a plain line already says.
+One candidate by decision: the release IS the 270M, and training time
+goes to its passes (CPT if earned, SFT, DPO) rather than to a size
+control. The 0.6B comparison remains a single command away if it is ever
+wanted — the dataset and recipe do not change. Instruct variants are out
+entirely, and with them FunctionGemma: its base *is* gemma-3-270m, so the
+only thing it would have added is a function-call markup SDG would need a
+parser for, maintained forever, to say what a plain line already says.
 
 Baseline to beat: Llama-3.2-1B + F2 prompt, greedy — 22/42 covered,
 0 wrong executions on request-bearing fires, 4 on none (measured on the
@@ -206,19 +208,14 @@ measurement rather than a hope:
 
 ## Training (F2)
 
-Two bases, one dataset, one served format, one gate.
+One base, one dataset, one served format, one gate.
 
 Toolchain: mlx-lm 0.31.3 on Apple Silicon, verified to carry `gemma3_text`
 and `qwen3`, with full fine-tuning available — a 270M is small enough that
 specialising every weight beats adapting a few.
 
-Tie-break rules, fixed before any number exists:
-- the 0.6B control must win by a wide margin to justify twice the weight;
-  its Apache 2.0 licence counts in its favour, where the Gemma base
-  carries the Gemma Terms and a "Built with Gemma" notice on anything
-  released;
-- at an equal gate the 270M wins: the smaller model is the result;
-- the gate is SDG's own, not one invented for the occasion.
+The rule, fixed before any number exists: the gate is SDG's own, not one
+invented for the occasion, and the checkpoint is chosen by it.
 
 ## Gate
 

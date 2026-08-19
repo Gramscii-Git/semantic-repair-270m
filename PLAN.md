@@ -14,8 +14,9 @@ script exists and is committed.
 | 00:30 → ~08:30 | tranche 1 judged (31B, in parallel with generation) | same script, self-healing guard |
 | ~08:45 | curate → render → render gate on tranche 1 | same script, in sequence |
 | ~09:00 | **dry run of the real trainer** (mlx, 10 iterations, gemma3 base): format, masking and architecture proven or failed with the exact error | same script, judge switched off first |
-| ~11:00 | generation reaches 60,000 and stops; the watchdog exits | already running |
-| 11:00 → ~15:00 | the three harvests label real utterances (MASSIVE stratified over intents, PRESTO over actions, OASST shuffled) | queue_harvest.sh, waiting on the count |
+| ~11:00 | raw store passes 60,000: the harvests begin ALONGSIDE generation (same 35B server, requests interleave) | queue_harvest.sh, waiting on the count |
+| 11:00 → ~16:00 | the three harvests label real utterances (MASSIVE stratified over intents, PRESTO over actions, OASST shuffled) | queue_harvest.sh |
+| ~21:00 (tomorrow evening) | generation reaches 100,000 and stops | watchdog to 100k |
 
 ## Tomorrow, the improvement passes — all BEFORE any real SFT
 
@@ -39,7 +40,6 @@ above.
 |---|---|---|
 | CPT (only if #1 said so) | raw-text pass on the weak languages, then the probe again to confirm the gap closed | tomorrow night, 3–5 h |
 | SFT 270M (full fine-tuning, 2 epochs, gate-chosen checkpoint) | ~4–5 h on mlx | tomorrow night or the night after, depending on CPT |
-| SFT 0.6B control (same data, same recipe) | ~10 h | the following night |
 | **Gate**: `bench/repair_fires.py`, untouched, per-language and per-family split | 15 min | the morning after each SFT |
 
 ## After the first gate (the levers that need errors to aim at)
@@ -48,7 +48,6 @@ above.
   next 15k of judging is spent on; the 60k raw store is already there.
 - **DPO**: the preference pairs from #2 and from every judge rejection,
   free by-products, refine fidelity on top of the SFT checkpoint.
-- **The 0.6B verdict** by the pre-registered tie-break rules.
 - **SDG contracts stay frozen** until SemanticRepair is adjudicated:
   touching them changes the fire set mid-measurement. That lever is real
   but belongs to the next cycle, with a full re-baseline.
