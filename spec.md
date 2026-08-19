@@ -23,14 +23,17 @@ exists and extracts unseen intents, but not the whole transformation —
 multilingual noisy input, requests only, conservative English, split,
 abstain.
 
-## Candidates (comparative full SFT, same data, same gate)
+## Candidates: base models only
 
 | model | size | why it is in the race |
 |---|---|---|
-| google/functiongemma-270m-it | 270M | built for structured function calling; 3→19/42 on the fire bench just by adding worked examples in its own markup |
-| google/gemma-3-270m-it | 270M | same body, generalist head: may retain the multilinguality the function-calling post-training eroded |
-| google/gemma-3-270m | 270M | the base, no instruct tuning at all. Past a thousand training rows the instruct layer is overwritten anyway, and its chat habits pull against a one-line system turn; with thirty thousand rows the base is a candidate, not a curiosity |
-| Qwen/Qwen3-0.6B | 0.6B | 2.2× larger control: tells us what the extra grams buy |
+| unsloth/gemma-3-270m | 270M | the one we intend to ship. Base, not instruct: past a thousand training rows the instruct layer is overwritten anyway, its chat habits pull against a fifteen-token prompt, and a base carries no template to fight. Served from the mirror because Google's own repo is manually gated, and a release nobody can reproduce without an approval is not a release |
+| Qwen/Qwen3-0.6B-Base | 0.6B | the control that says what twice the weight buys, at Apache 2.0 where the Gemma bases carry the Gemma Terms |
+
+Instruct variants are out of the race entirely, and with them
+FunctionGemma: its base *is* gemma-3-270m, so the only thing it would
+have added is a function-call markup that SDG would need a parser for,
+maintained forever, to say what a plain line already says.
 
 Baseline to beat: Llama-3.2-1B + F2 prompt, greedy — 22/42 covered,
 0 wrong executions on request-bearing fires, 4 on none (measured on the
@@ -62,13 +65,25 @@ Rules for `requests`:
   allowed is the router's and the execution model's job, never this
   model's.
 
-## Renderers
+## The served format
 
-- **chat**: system = fixed 3-line instruction naming {source_language};
-  user = message; assistant = the lines joined by newline, or NO_REQUEST.
-- **function-call** (FunctionGemma): tools route_request(request)/
-  no_request(); assistant = `<start_function_call>` markup, one
-  route_request call per line, or one no_request call.
+One format, ours, because a base model brings none:
+
+```
+Italian: uffa che coda, prenotami il tagliando per giovedì
+=>
+book the car service for Thursday
+```
+
+The prompt is the language name, the message, and a marker; the
+completion is one line per request, or NO_REQUEST. Roughly fifteen tokens
+of preamble against the eight hundred a prompted model needs on every
+call, and `render.prompt_of` is the single place it is written, so
+training and inference cannot drift apart.
+
+Adopting it in SDG means calling the completion endpoint with that string
+instead of assembling a chat template with worked examples — less code
+than the prompted path it replaces, not more.
 
 ## The grid (completeness is a grid, not a number)
 
@@ -226,6 +241,9 @@ and ≤ 4 wrong on none. The gate never enters training in any form.
 - **Prompt masking on.** The model is graded on the requests it writes,
   never on echoing the message. First run must check the loss is not
   identically zero, which is what a masking mistake looks like.
+- **Base models throughout.** Every candidate is a base checkpoint, so
+  what the model does is what our data taught it, with no post-training
+  of someone else's underneath to argue with.
 - **The checkpoint is chosen by the gate, never by validation loss.** The
   usual advice is early stopping on eval loss; we have measured, on an
   earlier project, that val loss points at the wrong checkpoint. Loss

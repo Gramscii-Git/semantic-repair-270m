@@ -1,0 +1,27 @@
+# Full fine-tuning of the base Qwen3-0.6B: the control that says what
+# twice the weight buys, at a licence (Apache 2.0) the Gemma bases do
+# not carry.
+#
+# Base, not instruct, and the same for every candidate: past a thousand
+# training rows the instruct layer is overwritten anyway, its chat habits
+# pull against a fifteen-token prompt, and a base model carries no
+# template to fight. We have thirty thousand rows.
+model: "Qwen/Qwen3-0.6B-Base"
+train: true
+fine_tune_type: full
+data: "train/data"
+
+# The completion is what the model is graded on; the prompt is context it
+# must not be rewarded for echoing. A loss of exactly zero on the first
+# run means this masked everything, not that training succeeded.
+mask_prompt: true
+
+batch_size: 8
+iters: 2000
+learning_rate: 1e-5
+max_seq_length: 512
+steps_per_report: 25
+steps_per_eval: 200
+save_every: 200
+adapter_path: "runs/qwen3-0.6b-base"
+seed: 42

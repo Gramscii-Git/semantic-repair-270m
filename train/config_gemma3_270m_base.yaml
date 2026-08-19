@@ -1,17 +1,19 @@
-# Full fine-tuning of the BASE google/gemma-3-270m on the chat rendering.
-# Unsloth’s rule of thumb: past a thousand rows the base model is the
-# better start, because the instruct tuning gets overwritten anyway and
-# its chat habits fight a one-line system turn. We have thirty thousand,
-# so the base earns a seat rather than an assumption.
-# A 270M is small enough to specialise every weight: adapters exist to
-# spare memory this task does not need.
-model: "google/gemma-3-270m"
+# Full fine-tuning of the base google/gemma-3-270m, served from the
+# unsloth mirror because Google's own repo is manually gated and a
+# release nobody can reproduce without an approval is not a release.
+#
+# Base, not instruct, and the same for every candidate: past a thousand
+# training rows the instruct layer is overwritten anyway, its chat habits
+# pull against a fifteen-token prompt, and a base model carries no
+# template to fight. We have thirty thousand rows.
+model: "unsloth/gemma-3-270m"
 train: true
 fine_tune_type: full
-data: "train/chat"
+data: "train/data"
 
-# Prompt masking: the model is graded on the requests it writes, never on
-# reciting the message back.
+# The completion is what the model is graded on; the prompt is context it
+# must not be rewarded for echoing. A loss of exactly zero on the first
+# run means this masked everything, not that training succeeded.
 mask_prompt: true
 
 batch_size: 8
