@@ -10,16 +10,19 @@ corretti e i processi rilanciati con le versioni riparate.
 | compito | script | sopravvive alla morte della sessione? |
 |---|---|---|
 | generazione fino a 100.000 (conteggio FILE, seme 404) | `pipeline/generate.py` | SÌ (nohup, ppid 1) |
-| guardiano generazione: ripara col `-k`, ferma il generatore a 100k | `scripts/night/watchdog.sh` (Monitor) | NO — figlio della sessione |
-| tranche 1: giudizio→curate→render→gate→dry-run | `scripts/night/judge_tranche.sh` (task bq7g0roln) | NO — figlio della sessione |
-| raccolte a raw≥60k (MASSIVE/PRESTO/OASST, retry+token HF) | `scripts/night/queue_harvest.sh` (task b8c27mr3j) | NO — figlio della sessione |
+| guardiano generazione: ripara col `-k`, ferma il generatore a 100k | `scripts/night/watchdog.sh` (Monitor) | NO — figlio della sessione, unico rimasto: serve vivo in chat per i traguardi |
+| tranche 1: giudizio→curate→render→gate→dry-run | `scripts/night/judge_tranche.sh` (pid 61835) | SÌ (nohup, ppid 1) |
+| raccolte a raw≥60k (MASSIVE/PRESTO/OASST, retry+token HF) | `scripts/night/queue_harvest.sh` (pid 61836) | SÌ (nohup, ppid 1) |
 | pomeriggio: giudizio harvested→merge→curate→relabel→render→gate, tutte le fasi con guardia | `scripts/night/afternoon.sh` | SÌ (nohup, ppid 1) |
 | sonda CPT dopo il dry-run (frasi parallele per id) | `scripts/night/cpt_after_dryrun.sh` | SÌ (nohup, ppid 1) |
 
-Le copie IN ESECUZIONE stanno nello scratchpad di sessione; quelle in
-`scripts/night/` sono identiche e committate (provenienza). Se la
-sessione muore: rilanciare watchdog, judge_tranche e queue_harvest da
-`scripts/night/` — ogni pezzo riprende da dove era (resume per indice).
+Alle 01:10 i task di sessione di giudice e raccolte sono stati uccisi dal
+gestore dei task (non da un guasto): rilanciati staccati dalle copie
+committate, ripresa esatta («resuming: 760 already judged»). Tutto ciò
+che produce dati ora gira staccato; solo il guardiano resta in sessione,
+e la sua morte costa solo la riparazione automatica, non dati (il
+pomeriggio si sblocca comunque: gate su watchdog-morto + generatore-morto).
+Se la sessione muore: rilanciare il solo watchdog da `scripts/night/`.
 
 ## File di stato stabili (mai i file di output dei task)
 
