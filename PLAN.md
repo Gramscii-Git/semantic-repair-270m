@@ -26,7 +26,8 @@ script exists and is committed.
 | 3 | **Harvested rows judged** (tranche 2): the 16,800 human utterances through the same judge | `pipeline/judge.py` | 15:00 → ~21:00, parallel with #2 | judge hours |
 | 4 | **Final merge, curation, rendering, gates**: synthetic consensus + harvested judged → one dataset, language-balanced, decontaminated, both gates green | `curate.py`, `render.py`, `render_gate.py` | ~21:30, minutes | negligible |
 
-**Dataset v1 complete: tomorrow ~22:00.** Expected size after judge
+**Dataset v1 complete: tomorrow night, ~03:00–04:00** (the second
+teacher's pass on the full curated set is the honest cost). Expected size after judge
 (~63%), consensus (measured tomorrow, unknown today), curation (~70% of
 what reaches it): **roughly 20–30k clean, consensus-backed examples** —
 smaller and cleaner than the raw 77k, which is the point of every pass
@@ -54,6 +55,6 @@ above.
 
 ## Standing rules
 
-One heavy model per phase unless coexistence was measured (35B+31B and
-27B+31B are; three large models are not). The gate never enters training
+One heavy model per phase unless coexistence was measured (35B+31B is;
+27B+31B never was, so the afternoon runs strictly sequential). The gate never enters training
 in any form. Every number in the release traces to a committed script.
