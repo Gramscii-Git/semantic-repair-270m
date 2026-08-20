@@ -63,8 +63,14 @@ Se la sessione muore: rilanciare il solo watchdog da `scripts/night/`.
   train split vero (passo bloccante in PLAN.md), poi CPT se decretato,
   poi SFT. Il modello locale è `train/model` (template identità già
   iniettato e auto-verificato da `train/prepare_model.py`).
-- Il gate è `bench/repair_fires.py` nel repo SDG, intoccato, baseline
-  22/42 con 0 harm (Llama 1B + F2 greedy).
+- Il gate è `bench/repair_fires.py` nel repo SDG. ATTENZIONE: il motore
+  è diventato gerarchico (il grafo disegnato È la rotta, 2026-08-20
+  pomeriggio) e la baseline è stata RIMISURATA sul motore nuovo, stesso
+  modello di produzione (Llama 1B + F2 greedy, identica su 2 repliche):
+  112 domande, 78 fuochi — labelled 45: exact 13, safe 7, abstain 23,
+  harm 2; none 33: abstain 28, harm 5. QUESTO è il metro che
+  SemanticRepair-270M deve battere; la vecchia 22/42 era sul motore
+  piatto e non è più confrontabile.
 - Verdetto injection_meta validato per esecuzione alle 00:50: 17/19
   accettati col prompt attuale (era 26%): la famiglia dell'astensione
   sopravvive al giudice.
