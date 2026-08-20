@@ -38,28 +38,35 @@ start_server() {  # $1 = port, $2 = gguf, $3 = log name
   return 1
 }
 
-# 1. wait for the harvests — with an escape: if the whole harvest queue is
-#    dead and stays dead, proceed with whatever files exist rather than
-#    sleeping forever on a file that will never appear
-grace=0
-until [ -s data/raw_oasst.jsonl ] && ! pgrep -f "[h]arvest.py" >/dev/null && ! pgrep -f "[q]ueue_harvest.sh" >/dev/null; do
-  if ! pgrep -f "[h]arvest.py" >/dev/null && ! pgrep -f "[q]ueue_harvest.sh" >/dev/null; then
-    grace=$((grace + 1))
-    if [ "$grace" -ge 3 ]; then
-      say "ATTENZIONE: coda raccolte morta senza OASST; proseguo con ciò che esiste"
-      break
-    fi
-  else
-    grace=0
-  fi
-  sleep 300
-done
-say "raccolte: massive $(wc -l < data/raw_massive.jsonl 2>/dev/null || echo 0), presto $(wc -l < data/raw_presto.jsonl 2>/dev/null || echo 0), oasst $(wc -l < data/raw_oasst.jsonl 2>/dev/null || echo 0)"
+# 1-2. Each harvest is judged as soon as IT is finished, not when all
+#      three are: the labeller (35B) and the judge (31B) are different
+#      servers whose coexistence is measured, so waiting for the last
+#      corpus before starting the first judgement would idle the judge
+#      for hours and push everything downstream by the same hours.
+#
+#      "Corpus C is finished" is read off the queue's own order
+#      (massive -> presto -> oasst): the next file appearing means the
+#      previous corpus is closed. The whole queue being gone closes
+#      whatever is left, with a grace period so a crashed queue does not
+#      deadlock the night.
+queue_alive() {
+  pgrep -f "[h]arvest.py" >/dev/null || pgrep -f "[q]ueue_harvest.sh" >/dev/null
+}
 
-# 2. ONE consumer of the 31B at a time: wait for judge_tranche.sh to be
-#    done before judging the harvests (its guard would otherwise fight
-#    this script over :8020), and say so if the tranche came up short.
-until ! pgrep -f "[j]udge_tranche.sh" >/dev/null; do sleep 300; done
+wait_for_corpus() {  # $1 = this corpus, $2 = the file that follows it ("" = last)
+  local grace=0
+  while true; do
+    if [ -n "$2" ] && [ -s "data/raw_$2.jsonl" ]; then return 0; fi
+    if ! queue_alive; then
+      grace=$((grace + 1))
+      [ "$grace" -ge 3 ] && { say "coda raccolte non più attiva: chiudo su $1"; return 0; }
+    else
+      grace=0
+    fi
+    sleep 300
+  done
+}
+
 T_RAW=$(wc -l < data/tranche1_raw.jsonl 2>/dev/null || echo 0)
 T_JUD=$(wc -l < data/tranche1_judged.jsonl 2>/dev/null || echo 0)
 [ "$T_JUD" -lt "$T_RAW" ] && say "ATTENZIONE: tranche1 incompleta ($T_JUD/$T_RAW), la fondo comunque"
@@ -111,13 +118,26 @@ judge_guarded() {  # $1 = corpus name
   say "giudicato $1: $(wc -l < "$OUT" 2>/dev/null || echo 0)/$total"
 }
 
-for C in massive presto oasst; do
-  judge_guarded $C
-done
+wait_for_corpus massive presto
+judge_guarded massive
+wait_for_corpus presto oasst
+judge_guarded presto
+wait_for_corpus oasst ""
+judge_guarded oasst
+say "raccolte: massive $(wc -l < data/raw_massive.jsonl 2>/dev/null || echo 0), presto $(wc -l < data/raw_presto.jsonl 2>/dev/null || echo 0), oasst $(wc -l < data/raw_oasst.jsonl 2>/dev/null || echo 0)"
 
-# 3. merge every judged file that exists and curate once
-MERGE=()
-for F in data/tranche1_judged.jsonl data/judged_massive.jsonl data/judged_presto.jsonl data/judged_oasst.jsonl; do
+# 3. merge every judged file that exists and curate once. tranche2 is
+#    judged with the judge's otherwise idle morning; it joins only if it
+#    is COMPLETE, so a half-judged file can never quietly shrink the mix.
+MERGE=(data/tranche1_judged.jsonl)
+if [ -s data/tranche2_judged.jsonl ] && [ -s data/tranche2_raw.jsonl ] && \
+   [ "$(wc -l < data/tranche2_judged.jsonl)" -ge "$(wc -l < data/tranche2_raw.jsonl)" ]; then
+  MERGE+=(data/tranche2_judged.jsonl)
+  say "tranche 2 completa: entra nella fusione ($(wc -l < data/tranche2_judged.jsonl) righe)"
+else
+  say "tranche 2 non completa: resta fuori dalla fusione"
+fi
+for F in data/judged_massive.jsonl data/judged_presto.jsonl data/judged_oasst.jsonl; do
   [ -s "$F" ] && MERGE+=("$F")
 done
 cat "${MERGE[@]}" > data/all_judged.jsonl
