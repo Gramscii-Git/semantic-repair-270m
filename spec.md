@@ -13,6 +13,14 @@ Domain-agnostic on purpose: it learns forms, never topics. Downstream, an
 embedding router routes every line; the model never picks a capability and
 never sees one.
 
+**One task, decided 2026-08-20.** This model canonicalizes requests and
+abstains, and does nothing else. It does not verbalize results, does not
+explain a graph, does not hold a conversation: at this size the tasks
+compete for capacity, and the only one whose success is verifiable by an
+executable gate is this one. Anything open-ended belongs to the tier
+above, as the dispatch architecture already decided. A second task may be
+proposed later only with its own gate and only after this one is won.
+
 **On novelty, stated carefully.** We are not aware of a small open model
 trained specifically for this task. The neighbours are close but do
 something else: query reformulation models paraphrase to widen retrieval
