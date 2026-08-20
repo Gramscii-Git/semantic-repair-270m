@@ -63,6 +63,14 @@ Se la sessione muore: rilanciare il solo watchdog da `scripts/night/`.
   train split vero (passo bloccante in PLAN.md), poi CPT se decretato,
   poi SFT. Il modello locale è `train/model` (template identità già
   iniettato e auto-verificato da `train/prepare_model.py`).
+- Materiale wave1 valutato (2026-08-20): ~38k utterances buone e già
+  verificate riusabili per il 270M (router 24.4k con 5.076 multi-intento
+  pre-identificate e 4.683 con history; gatekeeping 8.7k; portinaio 4.8k).
+  NON sono training pronti: il bersaglio è di un altro compito (etichette,
+  non riscritture). Diventano training passando da pipeline/judge.py come
+  le raccolte; ingresso post-primo-gate, pesato sul sillabo
+  (data/syllabus_qwen17b.md). Copia locale in scratchpad/wave1, sorgente
+  HF privato Gramscii/gramscii-wave1-dataset.
 - Il gate è `bench/repair_fires.py` nel repo SDG. ATTENZIONE: il motore
   è gerarchico (il grafo disegnato È la rotta) e il 2026-08-20 pomeriggio
   il modello di produzione è CAMBIATO: ora è Qwen3-1.7B Q8 (F2 greedy,
