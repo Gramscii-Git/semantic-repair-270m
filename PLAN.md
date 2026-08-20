@@ -14,9 +14,17 @@ script exists and is committed.
 | 00:30 → ~08:30 | tranche 1 judged (31B, in parallel with generation) | same script, self-healing guard |
 | ~08:45 | curate → render → render gate on tranche 1 | same script, in sequence |
 | ~09:00 | **dry run of the real trainer** (mlx, 10 iterations, gemma3 base): format, masking and architecture proven or failed with the exact error | same script, judge switched off first |
-| ~11:00 | raw store passes 60,000: the harvests begin ALONGSIDE generation (same 35B server, requests interleave) | queue_harvest.sh, waiting on the count |
-| 11:00 → ~16:00 | the three harvests label real utterances (MASSIVE stratified over intents, PRESTO over actions, OASST shuffled) | queue_harvest.sh |
-| ~21:00 (tomorrow evening) | generation reaches 100,000 and stops | watchdog to 100k |
+| ~16:30 | raw store reaches 60,000: generation STOPS and the harvests begin | watchdog stops the generator, queue_harvest.sh starts |
+| 16:30 → ~22:00 | the three harvests label real utterances (MASSIVE stratified over intents, PRESTO over actions, OASST shuffled) | queue_harvest.sh |
+
+**Target cut from 100,000 to 60,000 (20 Aug 08:45, on measured rates.)**
+The 35B serves one request at a time (`--parallel 1`), so generation,
+harvest labelling and — because the 27B cannot share the machine with it
+— the consensus pass are all one queue. Past the frozen tranche, no
+further generated row reaches dataset v1: it is store for the
+error-driven tranches that come AFTER the first gate says where the
+model fails, and 60k is four such tranches. The last 40k would have cost
+~9 h on the critical path and delivered nothing to v1.
 
 ## Tomorrow, the improvement passes — all BEFORE any real SFT
 
@@ -31,8 +39,11 @@ generation has ended and both other servers are down):
 | 3 | **Second teacher against the label ceiling**: the 27B re-labels every curated example independently; only agreements survive (two models rarely pick the same wrong synonym — this attacks the judge's measured blind spot, 10/21). Disagreements are saved as preference pairs, not discarded | `pipeline/relabel.py` | STRICTLY after generation ends and :8017/:8020 are down — realistically ~23:00–02:00 | one evening pass |
 | 4 | **Final merge, curation, rendering, gates**: synthetic consensus + harvested judged → one dataset, language-balanced, decontaminated, both gates green (the render gate exits non-zero on FAIL and the script says so) | `curate.py`, `render.py`, `render_gate.py` | after #3, minutes | negligible |
 
-**Dataset v1 complete: tomorrow night, ~03:00–04:00** (the second
-teacher's pass on the full curated set is the honest cost). Size, from
+**Dataset v1 complete: ~03:00 on 21 Aug** (the 35B frees up around 22:00
+on the 20th; the second teacher's pass on the full curated set is the
+honest cost, and its rate for THIS task is estimated, not measured — 1-2
+s/row expected because it writes ten tokens per row, not a hundred).
+Size, from
 the flows actually scripted: tranche 1 (15,000) + harvests (~16,800)
 = ~31,800 judged inputs × ~63% judge acceptance × ~70% curation
 × consensus (unknown today) ≈ **roughly 10–14k clean, consensus-backed

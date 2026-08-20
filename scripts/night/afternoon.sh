@@ -130,7 +130,7 @@ say "curato: $(wc -l < data/dataset_full.jsonl) esempi da ${#MERGE[@]} file"
 #    only happens after it — or after a session death, in which case a
 #    dead generator is final) AND no generate.py alive. Then the watchdog
 #    is retired so nothing can resurrect the 35B behind our back.
-until { [ "$(wc -l < data/raw_night.jsonl)" -ge 100000 ] || ! pgrep -f "[w]atchdog.sh" >/dev/null; } && ! pgrep -f "[g]enerate.py --target" >/dev/null; do
+until { [ "$(wc -l < data/raw_night.jsonl)" -ge 60000 ] || ! pgrep -f "[w]atchdog.sh" >/dev/null; } && ! pgrep -f "[g]enerate.py --target" >/dev/null; do
   sleep 300
 done
 pkill -f "[w]atchdog.sh" 2>/dev/null

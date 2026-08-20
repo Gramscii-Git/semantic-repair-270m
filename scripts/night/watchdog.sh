@@ -5,7 +5,13 @@
 set -u
 PROJECT=$HOME/progetti/semantic-repair-270m
 DATA=$PROJECT/data/raw_night.jsonl
-TARGET=100000
+# 60k, not 100k (decided 20 Aug 08:45, measured): the 35B serves one
+# request at a time, so every extra generated example delays the harvest
+# labelling AND the consensus pass that cannot start until this server is
+# free. Beyond the tranche already frozen, none of it reaches dataset v1
+# — it is store for the error-driven tranches that come AFTER the first
+# gate tells us where the model fails. 60k is four such tranches.
+TARGET=60000
 STEP=2500          # milestone spacing
 STALL_LIMIT=2      # consecutive 5-minute checks without growth
 LOG=/tmp/watchdog_gen.log

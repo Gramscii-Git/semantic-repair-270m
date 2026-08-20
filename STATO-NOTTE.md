@@ -9,9 +9,9 @@ corretti e i processi rilanciati con le versioni riparate.
 
 | compito | script | sopravvive alla morte della sessione? |
 |---|---|---|
-| generazione fino a 100.000 (conteggio FILE, seme 404) | `pipeline/generate.py` | SÌ (nohup, ppid 1) |
-| guardiano generazione: ripara col `-k`, ferma il generatore a 100k | `scripts/night/watchdog.sh` (Monitor) | NO — figlio della sessione, unico rimasto: serve vivo in chat per i traguardi |
-| tranche 1: giudizio→curate→render→gate→dry-run | `scripts/night/judge_tranche.sh` (pid 61835) | SÌ (nohup, ppid 1) |
+| generazione fino a **60.000** (conteggio FILE, seme 404) | `pipeline/generate.py` | SÌ (nohup, ppid 1) |
+| guardiano generazione: ripara col `-k`, ferma il generatore a 60k | `scripts/night/watchdog.sh` (Monitor) | NO — figlio della sessione, unico rimasto: serve vivo in chat per i traguardi |
+| ~~tranche 1~~ **FATTA alle 08:02 del 20** | `scripts/night/judge_tranche.sh` | concluso |
 | raccolte a raw≥60k (MASSIVE/PRESTO/OASST, retry+token HF) | `scripts/night/queue_harvest.sh` (pid 61836) | SÌ (nohup, ppid 1) |
 | pomeriggio: giudizio harvested→merge→curate→relabel→render→gate, tutte le fasi con guardia | `scripts/night/afternoon.sh` | SÌ (nohup, ppid 1) |
 | sonda CPT dopo il dry-run (frasi parallele per id) | `scripts/night/cpt_after_dryrun.sh` | SÌ (nohup, ppid 1) |
@@ -40,15 +40,21 @@ Se la sessione muore: rilanciare il solo watchdog da `scripts/night/`.
 - :9225 Qwen3.8-27B SOLO durante il relabel, spento dopo; il guardiano
   della generazione viene ritirato PRIMA che salga
 
-## Risultati attesi, in ordine
+## Risultati, in ordine
 
-1. `data/tranche1_judged.jsonl` completo, OGNI riga con `index` (~08:00)
-2. `data/dataset_t1.jsonl` + `train/data/` + esito render_gate (exit 1 su FAIL)
-3. riga "DRY-RUN TRAINING: OK/FALLITO" in `/tmp/tranche_status.log`
-4. esito sonda CPT in `/tmp/cpt_probe_result.log`
-5. raccolte etichettate, poi giudicate con guardia (pomeriggio/sera)
-6. `data/dataset_v1.jsonl` + `data/preference_pairs.jsonl` (~03:00 del 21):
-   ogni riga curata finisce in ESATTAMENTE uno dei due file
+1. FATTO 08:00 — `data/tranche1_judged.jsonl` 15.000/15.000, zero buchi,
+   zero verdetti sintetici, 9.829 accettati (66%)
+2. FATTO 08:02 — `data/dataset_t1.jsonl` 8.820 puliti, `train/data/`
+   (train 7.926 / valid 471 / test 423), render_gate 7 PASS su 7
+3. FATTO 08:02 — DRY-RUN TRAINING **OK**: loss 2,656, 100,3M parametri
+   addestrabili (37,4% = tutti e 18 i blocchi), picco 3,3 GB
+4. FATTO 08:15 — sonda CPT: **niente CPT**, peggior lingua de 1,11×
+   (criterio 1,6×); en 1,00 fr 0,95 it 1,08 es 1,08
+5. atteso ~16:30 → ~22:00 — generazione ferma a 60k, raccolte etichettate,
+   poi giudicate con guardia
+6. atteso ~03:00 del 21 — `data/dataset_v1.jsonl` +
+   `data/preference_pairs.jsonl`: ogni riga curata finisce in ESATTAMENTE
+   uno dei due file
 
 ## Al risveglio / dopo compact / dopo crash
 
