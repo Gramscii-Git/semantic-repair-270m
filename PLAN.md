@@ -45,7 +45,7 @@ there for error-driven tranches, judged where the gate says it matters.
 | step | what | when |
 |---|---|---|
 | Recompute iters (BLOCKING) | `iters = 2 × train_rows / batch_size` from the real train split render.py prints — the config's value assumes ~14k and a smaller split at fixed iters means silent extra epochs, the overfitting zone | before launching, 1 min |
-| CPT (only if #1 said so) | raw-text pass on the weak languages, then the probe again to confirm the gap closed | tomorrow night, 3–5 h |
+| ~~CPT~~ **NOT EARNED — measured 20 Aug 08:15** | Per-token NLL on the same parallel MASSIVE sentences: en 1.00, fr 0.95, it 1.08, es 1.08, de 1.11. Every language is inside the "ok" band (< 1.3), the worst gap being German at 11% — nowhere near the 1.6 the criterion fixed in advance. The base carries all five languages evenly, so a CPT pass would buy nothing and cost a night. Skipped, by the rule written before the numbers existed. | — |
 | SFT 270M (fine_tune_type full, num_layers -1 = all 18 blocks; the tied embedding table stays frozen, an mlx-lm limit stated in the config) | ~4–5 h on mlx | tomorrow night or the night after, depending on CPT |
 | **Gate**: `bench/repair_fires.py`, untouched, per-language and per-family split | 15 min | the morning after each SFT |
 
