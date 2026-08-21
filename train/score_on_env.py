@@ -136,13 +136,21 @@ def main() -> None:
 
     sampler = make_sampler(temp=0.0)
     results = []
-    for ckpt in candidates:
-        if staged is not None:
+    # The untrained model, on the same tasks, first: a table of checkpoints
+    # alone says which one is best and nothing about whether any of them
+    # beat the model they started from.
+    for ckpt in [None, *candidates]:
+        if ckpt is None:
+            load_from = None
+        elif staged is not None:
             shutil.copy(ckpt, staged)
             load_from = adapter_dir
         else:
             load_from = ckpt
-        model, tokenizer = load(args.model, adapter_path=str(load_from))
+        model, tokenizer = load(
+            args.model,
+            adapter_path=None if load_from is None else str(load_from),
+        )
         counts = {"exact": 0, "safe": 0, "abstain": 0, "harm": 0}
         split_right = 0
         for task in tasks:
@@ -162,19 +170,22 @@ def main() -> None:
             counts[verdict] += 1
             if len(task["gold"]) > 1 and len(lines) > 1:
                 split_right += 1
-        results.append((ckpt, counts, split_right))
-        print(f"  {ckpt.name:<32} exact {counts['exact']:>4}  "
+        label = "SFT nudo (nessun adapter)" if ckpt is None else ckpt.name
+        results.append((ckpt, counts, split_right, label))
+        print(f"  {label:<32} exact {counts['exact']:>4}  "
               f"safe {counts['safe']:>3}  astiene {counts['abstain']:>3}  "
               f"SBAGLIA {counts['harm']:>3}   spezza {split_right}/{multi}")
 
     # Wrong executions live inside the primary criterion, not in a
     # tie-break: a point of coverage bought with a wrong execution is not
     # a point, it is the failure the whole system is designed around.
-    winner, best, _ = max(results, key=lambda r: (
+    winner, best, _, won_by = max(results, key=lambda r: (
         r[1]["exact"] + r[1]["safe"] - r[1]["harm"], -r[1]["harm"]))
-    print(f"\nvincitore: {winner.name} — exact {best['exact']}, "
+    print(f"\nvincitore: {won_by} — exact {best['exact']}, "
           f"safe {best['safe']}, sbagliate {best['harm']}")
-    if staged is not None:
+    if winner is None:
+        print("nessun checkpoint batte il modello di partenza")
+    if staged is not None and winner is not None:
         shutil.copy(winner, staged)
         print(f"messo in {staged.name}")
 
