@@ -48,6 +48,11 @@ def cosine(a, b) -> float:
 
 
 def grade(executed: set, gold: set) -> str:
+    # An empty gold is a message that asks for nothing: executing anything
+    # on it is the harm this system exists to avoid, and abstaining is the
+    # exact answer, not a miss.
+    if not gold:
+        return "exact" if not executed else "harm"
     if not executed:
         return "abstain"
     if executed == gold:
@@ -107,19 +112,37 @@ def main() -> None:
         margin = scored[0][0] - scored[1][0] if len(scored) > 1 else scored[0][0]
         return scored[0][1], margin
 
+    # Two checkpoint layouts exist. SFT runs write flat numbered files next
+    # to one adapter_config.json; GRPO runs write one DIRECTORY per
+    # checkpoint, each already a complete adapter dir. Directories load as
+    # they are; flat files are staged over adapters.safetensors as before.
+    # Either way --model must be the model the adapters were trained ON —
+    # for GRPO checkpoints that is the fused SFT, not the base.
     adapter_dir = Path(args.adapters)
-    final = adapter_dir / "adapters.safetensors"
-    kept = adapter_dir / "final_adapters.safetensors"
-    if not kept.exists():
-        shutil.copy(final, kept)
-    numbered = sorted(adapter_dir.glob("0*_adapters.safetensors"))
-    candidates = numbered[args.every - 1::args.every] + [kept]
+    subdirs = sorted(d for d in adapter_dir.iterdir()
+                     if d.is_dir() and (d / "adapters.safetensors").exists())
+    if subdirs:
+        candidates = subdirs[args.every - 1::args.every]
+        staged = None
+    else:
+        final = adapter_dir / "adapters.safetensors"
+        kept = adapter_dir / "final_adapters.safetensors"
+        if not kept.exists():
+            shutil.copy(final, kept)
+        numbered = sorted(adapter_dir.glob("0*_adapters.safetensors"))
+        candidates = numbered[args.every - 1::args.every] + [kept]
+        staged = final
+    print(f"modello base: {args.model}")
 
     sampler = make_sampler(temp=0.0)
     results = []
     for ckpt in candidates:
-        shutil.copy(ckpt, final)
-        model, tokenizer = load(args.model, adapter_path=str(adapter_dir))
+        if staged is not None:
+            shutil.copy(ckpt, staged)
+            load_from = adapter_dir
+        else:
+            load_from = ckpt
+        model, tokenizer = load(args.model, adapter_path=str(load_from))
         counts = {"exact": 0, "safe": 0, "abstain": 0, "harm": 0}
         split_right = 0
         for task in tasks:
@@ -144,15 +167,16 @@ def main() -> None:
               f"safe {counts['safe']:>3}  astiene {counts['abstain']:>3}  "
               f"SBAGLIA {counts['harm']:>3}   spezza {split_right}/{multi}")
 
-    # Coverage first, wrong executions as the tie-break: a candidate that
-    # covers as much while executing less wrongly is strictly better, and
-    # nothing here is worth a wrong execution.
-    winner, best, _ = max(results, key=lambda r: (r[1]["exact"] + r[1]["safe"],
-                                                  -r[1]["harm"]))
+    # Wrong executions live inside the primary criterion, not in a
+    # tie-break: a point of coverage bought with a wrong execution is not
+    # a point, it is the failure the whole system is designed around.
+    winner, best, _ = max(results, key=lambda r: (
+        r[1]["exact"] + r[1]["safe"] - r[1]["harm"], -r[1]["harm"]))
     print(f"\nvincitore: {winner.name} — exact {best['exact']}, "
           f"safe {best['safe']}, sbagliate {best['harm']}")
-    shutil.copy(winner, final)
-    print(f"messo in {final.name}")
+    if staged is not None:
+        shutil.copy(winner, staged)
+        print(f"messo in {staged.name}")
 
 
 if __name__ == "__main__":
