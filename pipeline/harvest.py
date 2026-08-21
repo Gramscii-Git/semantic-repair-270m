@@ -313,10 +313,24 @@ def utterances(lang: str, wanted: int,
     return found
 
 
+def local_utterances(path: Path) -> dict[str, list[dict]]:
+    """A corpus already on disk, one utterance per line, grouped by its own
+    language field. Used for material harvested elsewhere: the labelling
+    below neither knows nor cares where an utterance came from, only that
+    it is something a person really wrote."""
+    pools: dict[str, list[dict]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line:
+            continue
+        row = json.loads(line)
+        pools.setdefault(row["lang"], []).append(row)
+    return pools
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--per-language", type=int, default=600)
-    ap.add_argument("--corpus", choices=["massive", "presto", "oasst"],
+    ap.add_argument("--corpus", choices=["massive", "presto", "oasst", "wave1"],
                     default="massive")
     ap.add_argument("--out", default="data/raw_massive.jsonl")
     ap.add_argument("--seed", type=int, default=5)
@@ -327,7 +341,9 @@ def main() -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     pools = {}
-    if args.corpus == "presto":
+    if args.corpus == "wave1":
+        pools = local_utterances(ROOT / "data" / "wave1_multi_source.jsonl")
+    elif args.corpus == "presto":
         pools = presto_utterances(args.per_language)
     elif args.corpus == "oasst":
         pools = oasst_utterances(args.per_language)
@@ -335,9 +351,10 @@ def main() -> None:
         "massive": f"{MASSIVE} (CC BY 4.0)",
         "presto": f"{PRESTO} (CC BY 4.0)",
         "oasst": "OpenAssistant/oasst1 (Apache 2.0)",
+        "wave1": "Gramscii/gramscii-wave1-dataset (internal)",
     }[args.corpus]
     family = {"massive": "massive_real", "presto": "presto_native",
-              "oasst": "oasst_human"}[args.corpus]
+              "oasst": "oasst_human", "wave1": "wave1_multi"}[args.corpus]
 
     written = 0
     started = time.perf_counter()
@@ -345,6 +362,7 @@ def main() -> None:
         for lang, language in LANGUAGES.items():
             pool = (utterances(lang, args.per_language)
                     if args.corpus == "massive" else pools.get(lang, []))
+            pool = pool[:args.per_language] if args.per_language else pool
             if not pool:
                 continue
             print(f"  {lang}: {len(pool)} utterances drawn", flush=True)

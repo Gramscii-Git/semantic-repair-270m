@@ -1,0 +1,159 @@
+"""Scores checkpoints on the dev bench: routing, on graphs that are not ours.
+
+Picking a checkpoint by how often its text matches the target measures
+the wrong thing — the model is paid for lines that ROUTE, and two
+wordings of the same request score identically on text while landing a
+hundredth apart in the space that decides. This scores what the frozen
+gate scores, on thirteen thousand tasks from a thousand unrelated graphs,
+so a checkpoint can be chosen without ever reading the gate's questions.
+
+    uv run --with "mlx-lm>=0.31.1" python train/score_on_env.py \
+        --adapters runs/gemma3-270m-all --sample 300
+
+Grading is the fire bench's, verbatim in spirit: only lines that clear
+the confident margin execute; exact means the executed capabilities are
+the goal, safe a genuine subset, abstain nothing executed, harm anything
+outside. Decoding is greedy, so a score is a fact rather than a sample.
+
+The same routing function is what a GRPO reward will call: whatever is
+measured here is what will later be optimised, which is the point.
+"""
+
+import argparse
+import json
+import math
+import random
+import shutil
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE.parent
+SDG = Path.home() / "progetti" / "semantic-deterministic-graph"
+sys.path.insert(0, str(SDG / "server"))
+
+from mlx_lm import generate, load  # noqa: E402
+from mlx_lm.sample_utils import make_sampler  # noqa: E402
+from sdg.config import get_settings  # noqa: E402
+from sdg.embeddings import Embedder  # noqa: E402
+
+SENTINEL = "NO_REQUEST"
+
+
+def cosine(a, b) -> float:
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    return dot / (na * nb) if na and nb else 0.0
+
+
+def grade(executed: set, gold: set) -> str:
+    if not executed:
+        return "abstain"
+    if executed == gold:
+        return "exact"
+    if executed <= gold:
+        return "safe"
+    return "harm"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--adapters", default=str(PROJECT / "runs" / "gemma3-270m-all"))
+    ap.add_argument("--model", default=str(HERE / "model"))
+    ap.add_argument("--graphs", default=str(PROJECT / "data" / "reward_graphs.json"))
+    ap.add_argument("--tasks", default=str(PROJECT / "data" / "reward_tasks.jsonl"))
+    ap.add_argument("--sample", type=int, default=300)
+    ap.add_argument("--every", type=int, default=1,
+                    help="judge one checkpoint in N, oldest first")
+    ap.add_argument("--margin", type=float, default=0.10)
+    ap.add_argument("--seed", type=int, default=42)
+    args = ap.parse_args()
+
+    graphs = json.loads(Path(args.graphs).read_text(encoding="utf-8"))
+    tasks = [json.loads(line) for line in
+             Path(args.tasks).read_text(encoding="utf-8").splitlines() if line]
+    # Sampled once and reused for every checkpoint: candidates compared on
+    # different tasks are not compared at all.
+    random.Random(args.seed).shuffle(tasks)
+    tasks = tasks[: args.sample]
+    multi = sum(1 for t in tasks if len(t["gold"]) > 1)
+    print(f"{len(tasks)} compiti ({multi} a piu' capacita') su "
+          f"{len({t['graph'] for t in tasks})} grafi\n")
+
+    settings = get_settings()
+    embedder = Embedder(
+        settings.embedder_url,
+        prompts_path=settings.embedder_prompts_path,
+        dense2_path=settings.embedder_dense2_path,
+        dense3_path=settings.embedder_dense3_path,
+    )
+    node_cache: dict[str, dict] = {}
+    line_cache: dict[str, list] = {}
+
+    def nodes_of(graph_id: str) -> dict:
+        if graph_id not in node_cache:
+            node_cache[graph_id] = {
+                name: embedder.embed_document(f"{name}\n{text}")
+                for name, text in graphs[graph_id]["texts"].items()
+            }
+        return node_cache[graph_id]
+
+    def place(line: str, nodes: dict) -> tuple[str, float]:
+        if line not in line_cache:
+            line_cache[line] = embedder.embed_query(line)
+        scored = sorted(((cosine(line_cache[line], v), k)
+                         for k, v in nodes.items()), reverse=True)
+        margin = scored[0][0] - scored[1][0] if len(scored) > 1 else scored[0][0]
+        return scored[0][1], margin
+
+    adapter_dir = Path(args.adapters)
+    final = adapter_dir / "adapters.safetensors"
+    kept = adapter_dir / "final_adapters.safetensors"
+    if not kept.exists():
+        shutil.copy(final, kept)
+    numbered = sorted(adapter_dir.glob("0*_adapters.safetensors"))
+    candidates = numbered[args.every - 1::args.every] + [kept]
+
+    sampler = make_sampler(temp=0.0)
+    results = []
+    for ckpt in candidates:
+        shutil.copy(ckpt, final)
+        model, tokenizer = load(args.model, adapter_path=str(adapter_dir))
+        counts = {"exact": 0, "safe": 0, "abstain": 0, "harm": 0}
+        split_right = 0
+        for task in tasks:
+            out = generate(model, tokenizer,
+                           prompt=f"{task['language']}: {task['message']}\n=>\n",
+                           max_tokens=96, sampler=sampler, verbose=False)
+            out = out.strip().split("\n=>")[0].strip()
+            lines = ([] if out.upper().startswith(SENTINEL)
+                     else [x.strip() for x in out.splitlines() if x.strip()])
+            nodes = nodes_of(task["graph"])
+            executed = set()
+            for line in lines:
+                winner, margin = place(line, nodes)
+                if margin >= args.margin:
+                    executed.add(winner)
+            verdict = grade(executed, set(task["gold"]))
+            counts[verdict] += 1
+            if len(task["gold"]) > 1 and len(lines) > 1:
+                split_right += 1
+        results.append((ckpt, counts, split_right))
+        print(f"  {ckpt.name:<32} exact {counts['exact']:>4}  "
+              f"safe {counts['safe']:>3}  astiene {counts['abstain']:>3}  "
+              f"SBAGLIA {counts['harm']:>3}   spezza {split_right}/{multi}")
+
+    # Coverage first, wrong executions as the tie-break: a candidate that
+    # covers as much while executing less wrongly is strictly better, and
+    # nothing here is worth a wrong execution.
+    winner, best, _ = max(results, key=lambda r: (r[1]["exact"] + r[1]["safe"],
+                                                  -r[1]["harm"]))
+    print(f"\nvincitore: {winner.name} — exact {best['exact']}, "
+          f"safe {best['safe']}, sbagliate {best['harm']}")
+    shutil.copy(winner, final)
+    print(f"messo in {final.name}")
+
+
+if __name__ == "__main__":
+    main()

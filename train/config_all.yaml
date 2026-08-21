@@ -1,0 +1,42 @@
+# Fine-tuning of the base google/gemma-3-270m, served from the unsloth
+# mirror because Google's own repo is manually gated and a release nobody
+# can reproduce without an approval is not a release.
+#
+# Base, not instruct, and the same for every candidate: past a thousand
+# training rows the instruct layer is overwritten anyway, its chat habits
+# pull against a fifteen-token prompt, and a base model carries no
+# template to fight.
+#
+# The model path is LOCAL: train/prepare_model.py downloads the weights
+# and injects the identity chat template (BOS + prompt + completion +
+# EOS, nothing else) that keeps the trained surface byte-identical to
+# the served one. Run it before any training; it self-tests or fails.
+model: "train/model"
+train: true
+
+# "full" in mlx-lm unfreezes transformer blocks only — num_layers: -1
+# makes that all 18 (the default, 16, would silently freeze the two
+# blocks that read the prompt first). The tied embedding table (~168M of
+# 268M params) stays frozen either way: that is an mlx-lm limit of
+# fine_tune_type full, stated here so the release does not overclaim.
+fine_tune_type: full
+num_layers: -1
+data: "train/data_all"
+
+# The completion is what the model is graded on; the prompt is context it
+# must not be rewarded for echoing. A loss of exactly zero on the first
+# run means this masked everything, not that training succeeded.
+mask_prompt: true
+
+batch_size: 8
+# RECALCULATE BEFORE EVERY REAL RUN: iters = 2 * train_rows / batch_size
+# (two epochs; one to three is the window, past it overfitting starts).
+# The dry run overrides it to 10.
+iters: 13545  # 2 x    54182 righe grezze / batch 8
+learning_rate: 1e-5
+max_seq_length: 512
+steps_per_report: 25
+steps_per_eval: 200
+save_every: 200
+adapter_path: "runs/gemma3-270m-all"
+seed: 42
