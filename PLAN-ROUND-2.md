@@ -105,6 +105,56 @@ silence tasks stay in the mix, the bench keeps grading them, and wrong
 execution is a **gate, not a metric**: a round that raises exact while
 raising wrong above round one's three is a round that is rejected.
 
+## The seat is decided on the gate, through the format that answers
+
+Round one chose its winner on the held-out MLX bench and shipped it to a
+seat that reads GGUF. Both halves of that sentence were wrong, and the
+first one hid the second.
+
+**The gate had been asking the model in a language it never learned.**
+`bench/repair_fires.py` built its `RepairModel` with the constructor's
+default style, `examples`, passing neither the seat's card nor the
+deployment's setting. Every measurement it ever took of a model fine-tuned
+FOR this seat went through the few-shot chat prompt that model has never
+read. Same weights, same served file, same 78 fires:
+
+| surface it was handed | exact | safe | abstain | harm |
+|---|---|---|---|---|
+| the few-shot prompt | 1 | 1 | 43 | 0 |
+| the bare surface it was trained on | **16** | **9** | 20 | 0 |
+
+Fixed: the rule for which surface a seat is spoken to lives in one place
+the app and the bench both import, a card naming a single sampling block
+has already answered, and a configured style the card does not offer is
+refused rather than silently substituted.
+
+**The runtime moves the answer too, though far less.** Fused MLX against
+its own Q8 GGUF, greedy, 25 held-out messages: 21 identical word for word,
+4 reworded into the same request. Small, and still enough to reorder two
+checkpoints separated by one exact.
+
+So round two judges as follows:
+
+- the 250-task MLX sample stays the cheap per-checkpoint scan during
+  training, and nothing more is claimed for it;
+- every checkpoint that survives that scan is **converted, quantized and
+  served**, and read on `bench/repair_fires.py` — which is the population
+  the seat actually meets;
+- the winner is the one that wins there, not the one that wins in MLX.
+
+**The bar to beat is now the seat itself**, not the 1.7B it replaced:
+
+| | exact | safe | covered | harm, labelled | harm, none |
+|---|---|---|---|---|---|
+| Qwen3-1.7B Q8 | 14 | 7 | 21 | 2 | 2 |
+| SemanticRepair-270M GRPO best | 16 | 9 | 25 | **0** | **5** |
+
+The one column that got worse is a target, not a footnote: the model acts
+on five out-of-scope messages the 1.7B refused. It is the class v1 already
+named — faithfully restating a destructive or out-of-scope command — and
+it joins wrong-execution as a gate rather than a metric. **A round that
+raises exact while pushing out-of-scope harm above five is rejected.**
+
 ## Measurement, and why 250 is no longer enough
 
 The dev bench samples 250 tasks. A difference of two or three is inside its
@@ -131,7 +181,8 @@ Pre-registered, before anything is trained:
 | 1 | rejection-sampling harness over the failed tasks, with the coverage report | Sonnet, under this file |
 | 2 | the continuous-margin reward, behind a flag, with its unit tests | Opus |
 | 3 | SFT from base on the augmented mix; KL reference updated to it | Sonnet |
-| 4 | GRPO at a quarter of round one's steps, checkpoints judged as before | Sonnet |
-| 5 | verdict on the full dev set, then the frozen gate on the winner | Opus |
+| 4 | GRPO at a quarter of round one's steps, checkpoints scanned on the 250 sample | Sonnet |
+| 5 | verdict on the full dev set; the surviving checkpoints converted, quantized and served | Sonnet |
+| 6 | the frozen fire gate on each served candidate, once, and the seat goes to what wins there | Opus |
 
 Nothing here starts until the rest of the release is implemented.
