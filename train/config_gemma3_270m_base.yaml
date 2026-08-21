@@ -33,7 +33,7 @@ batch_size: 8
 # (two epochs; one to three is the window, past it overfitting starts).
 # The value below assumes a ~14k-row train split — the realistic v1 size,
 # not the 30k an earlier draft hoped for. The dry run overrides it to 10.
-iters: 3500
+iters: 1352  # 2 x 5411 train rows / batch 8, recomputed on dataset v1
 learning_rate: 1e-5
 max_seq_length: 512
 steps_per_report: 25

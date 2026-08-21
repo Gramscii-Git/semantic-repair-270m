@@ -56,6 +56,24 @@ Se la sessione muore: rilanciare il solo watchdog da `scripts/night/`.
    `data/preference_pairs.jsonl`: ogni riga curata finisce in ESATTAMENTE
    uno dei due file
 
+## DATASET V1: FATTO, gate PASS (07:57 del 21)
+
+- ingresso consenso 12.178 curati (tranche1 + massive 5.990 + presto
+  4.770 + oasst 4.622, tutte giudicate complete) → **6.033 esempi SFT**
+  (entrambi i maestri concordi) + **6.145 coppie DPO** (disaccordi,
+  per un eventuale stadio di preferenza). Ogni riga in esattamente uno
+  dei due file.
+- renderizzato: train 5.411 / valid 346 / test 276; render_gate PASS.
+- iters ricalcolati e scritti in config: 1352 (= 2 x 5411 / 8).
+- incidente della notte: la tranche 2 era scattata all'INIZIO del
+  consenso (trigger su esistenza-file, sbagliato) rubando GPU al 27B;
+  fermata e ri-armata su "afternoon.sh uscito". Un file che esiste non
+  dice "fase conclusa".
+- IL VIA ALL'SFT E' DI ROBERTO. Comando: cd train && il config
+  config_gemma3_270m_base.yaml; selezione checkpoint sul dev-gate, MAI
+  su val loss; una sola misura finale su bench/repair_fires.py (barra:
+  exact 14, harm 4 della coppia Qwen3-1.7B+F2).
+
 ## Al risveglio / dopo compact / dopo crash
 
 - Stato rapido: `wc -l data/*.jsonl` e `tail /tmp/*_status.log`
