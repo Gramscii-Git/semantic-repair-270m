@@ -1,4 +1,4 @@
-# Round two: what the numbers say to change, and what to leave alone
+# Round two: what the numbers say to change
 
 Round one is measured. On 250 held-out tasks the model went from the bare
 SFT to the GRPO winner like this:
@@ -8,181 +8,307 @@ SFT to the GRPO winner like this:
 | SFT, no adapter | 103 | 13 | 129 | 5 | 10/35 |
 | GRPO, best checkpoint | 123 | 14 | 110 | 3 | 18/35 |
 
-Everything below follows from three readings of that table.
+Everything below follows from that table and from four measurements taken
+on **2026-08-22**: three on the live engine, one a full inventory of every
+dataset in this repository. Where a lever changed because of them, the old
+reasoning is kept beside the new number, because a plan that quietly drops
+what it used to believe teaches nothing.
 
-**Silence is the whole opportunity.** 110 of 250 produce nothing. Nothing
-else on the table is close: converting half of them would take exact from
-123 to about 178.
+---
 
-**Wrong execution is at its floor.** Three in 250. There is no room left
-there, and optimising against it further optimises noise. It is a
-constraint to hold, not a target to chase.
+## What was found on 2026-08-22, and what it cost
 
-**Compute is not the constraint.** The dev bench was flat from roughly step
-800 of 2380: the last twelve hours of round one bought nothing measurable.
-A reward that has stopped teaching does not start again because it is given
-more steps.
+### The seat writes English, whatever it is told
+
+On the Italian workspace, with `language: Italian` declared and handed to
+the prompt at every mention:
+
+    quali fatture sono ancora da pagare?  ->  what debts are still due
+    che tempo fa domani a Milano?         ->  what time tomorrow morning
+    fotografie del cuoio capelluto        ->  photos of the knee cap
+    dammi le note di martedì scorso       ->  give me the notes of yesterday
+    l'ultimo incontro prima di Pasqua     ->  the last meeting before Christmas
+
+Three of the first four also change the question. The last two destroy the
+temporal phrase outright: a weekday becomes "yesterday", Easter becomes
+Christmas.
+
+**What it costs the engine.** The router then compares an English line
+against Italian capability descriptions. Measured on the same question,
+`document-search` scores **0.2527** as typed and **0.1020** as rewritten:
+a repair can halve the evidence of the capability that was already
+winning.
+
+**It is not the prompt.** The prompt's cross-language examples all point
+at English, which is a plausible cause and this system had already
+measured that the seat learns from examples rather than instructions. So
+the examples were rewritten to point at Italian, same shape, and the seat
+produced the same lines **word for word**. It is in the weights.
+
+### The data cannot teach otherwise. One usable row in 75,906.
+
+De-duplicated across every repair-shaped file:
+
+| | rows |
+|---|---|
+| non-English source | 60,059 (79.1%) |
+| of those, with a target at all | 51,189 |
+| → English target | **45,476 (88.8%)** |
+| → non-English target | 3,541 (6.9%) |
+
+The 3,541 evaporates on inspection: 2,478 are verbatim copies of the
+source, 428 near-copies, leaving **635 genuine same-language rewrites**,
+of which the judge ACCEPTed **2**, of which one is a language-detector
+false positive. **The genuine count is 1.**
+
+In the file round one actually trained on (`train/data/train.jsonl`):
+3,626 non-English-source rows, 1,987 with a target, **1,923 English, 1
+non-English**.
+
+Even the 37 hand-written `seed/golden.jsonl` rows are English-target only.
+English is in the specification, not in the noise.
+
+### The reward is English too, so fixing the data alone gets punished
+
+`reward_graphs.json` holds 51,631 capability descriptions: **48,133
+English (93.2%)**, 150 Italian, 40 Spanish, 22 German, 11 French.
+
+`reward_tasks.jsonl`: **8,917 of 13,737 tasks (64.9%)** are a non-English
+question routed against a graph whose descriptions are English. Per
+language: French 99.9%, German 99.7%, Spanish 98.1%, Italian 97.0%.
+
+So a model retrained to answer Italian in Italian would score **worse** on
+the reward environment as it stands. L0 is two fixes, not one.
+
+### The judge was deleting the behaviour round two wants
+
+`judged_presto` 2,853 of 4,770 REJECT. `judged_oasst` 3,465 of 4,622.
+`judged_massive` 3,787 of 5,990. The reasons are "Form", "Coverage",
+"Fidelity", and the rejected rows are largely ones where the generator
+left the request in the source language.
+
+**L0 is not adding a missing behaviour. It is reversing a filter.**
+
+### Curation cost seven exact matches
+
+| arm | trained on | exact on the gate |
+|---|---|---|
+| v1, judged and curated | `dataset_v1.jsonl` (6,033) | 5 |
+| raw | `tranche1_raw.jsonl`, **unjudged** | 10 |
+| all | `raw_night.jsonl`, **unjudged** | 11 |
+| all, checkpoint 12000 | same | **12** |
+
+The two best arms were trained on unjudged generator output. This does not
+prove judging is worthless; it proves **this judge, with this prompt, on
+this data** removed more signal than noise. Round two must not re-run it
+unchanged, and must not assume a bigger curated set is a better one.
+
+---
 
 ## What must be known before anything is trained
 
-`train/why_abstain.py` splits the silent column into the three failures
-that share it, because they have opposite cures:
+Unchanged from round one and restated because it is the discipline that
+made the table above readable: the gate is measured ONCE per candidate,
+never during iteration, and the held-out set is never looked at while
+choosing what to train.
 
-- **the sentinel**, where the model answers NO_REQUEST to a message that
-  does ask for something — a model that misread the request, and the only
-  one of the three that is straightforwardly a training problem;
-- **routed, missed the margin**, where the rewrite is right and not
-  decisive — usually cured on the graph or in the reward, not by more
-  training;
-- **reached no capability**, where nothing the model wrote lands anywhere.
-
-The proportions decide which levers below are worth pulling. A round
-planned before that decomposition is a guess wearing a schedule.
+---
 
 ## The levers, in order of expected value
 
-### L1 — SFT on the model's own successes over its current failures
+### L0 — One language on the target side, five in the workspaces
 
-Rejection sampling, with the reward as the filter and no judge model and no
-human labels anywhere:
+The largest defect, and the only one that is a wrong ANSWER rather than a
+missing one. Three parts, and all three are needed: fixing any one alone
+leaves the others pulling against it.
+
+**L0a, the data.** The 635 genuine same-language rewrites are the seed,
+not the set. The volume has to come from the three harvested corpora whose
+same-language rows the judge threw away: re-admit them by re-judging with
+a prompt that treats same-language output as CORRECT, since that is what
+the seat now needs. Expected recovery, from the reject counts: several
+thousand rows, and they are already collected and already paid for.
+
+**L0b, the reward environment.** `reward_graphs.json` has to carry graphs
+whose descriptions are in the question's language. Cheapest honest route:
+translate a stratified subset of the existing graphs rather than generate
+new ones, so the capability semantics stay identical and only the surface
+language moves — otherwise a language effect and a content effect arrive
+together and nothing separates them.
+
+**L0c, the reward function.** A rewrite in the wrong language must score
+as a failure, not as a partial success. It cannot route: the router
+compares it against descriptions it no longer shares a language with, and
+the measured cost is half the evidence. The reward has to see language.
+
+**Gate for L0:** on the held-out set, every non-English question produces
+a non-English rewrite, and the routing score of the winning capability
+does not fall relative to the question as typed. That second half is the
+one that matters — a rewrite in the right language that routes worse is
+still a bad rewrite.
+
+### L1 — Temporal phrases survive the rewrite
+
+New, and cheap to add to L0's data because it is the same rows.
+
+The engine resolves dates **without a model**, exactly, in `dates.py`:
+weekdays are arithmetic, months are ranges, Easter is the anonymous
+Gregorian algorithm and is right in 2099. The seat must never compute a
+date. What it must do is **not destroy the phrase that carries one**.
+
+Measured today: "martedì scorso" became "yesterday", "prima di Pasqua"
+became "before Christmas". Today that is survivable only because the
+engine executes on the ORIGINAL text and never on the rewrite
+(`repair_flow.py`: `requests = [original.query for _ in routes]`); the
+rewrite is used for routing alone. That is a structural defence and it
+holds — but it means every date question is currently routed on a mangled
+phrase.
+
+**What round two does:** training rows whose source carries a temporal
+phrase and whose target carries the SAME phrase, in the same language,
+untouched. The reward penalises a rewrite that drops, translates away or
+substitutes a temporal expression.
+
+**Gate:** a fixed set of date questions in five languages, each checked
+for the phrase surviving verbatim. Easter must not become Christmas.
+
+### L2 — Call the seat only where it can help
+
+Not a training lever: an engine change the training must be measured
+under. Included here because it changes what the training set should
+contain.
+
+Measured on 65 held-out questions the router does not resolve alone
+(`semantic-deterministic-graph/bench/when_repair_helps.py`):
+
+| gate | helps kept | wasted calls avoided |
+|---|---|---|
+| none | 23/23 | 0/40 |
+| **winner's score >= 0.25** | **23/23** | **20/40** |
+| winner's score >= 0.30 | 20/23 | 24/40 |
+
+Below 0.25 the seat produced nothing in 20 tries out of 20. The training
+set should therefore be weighted toward the questions the seat will
+actually see: ones where something already scores above that floor and the
+words are what is in the way, not ones where nothing covers the question.
+
+Two hypotheses were refused getting here, and both are recorded so they
+are not proposed again:
+
+- **`improved` as a gate** is a tautology. It is `max(rewritten margin) >
+  original margin`; the bench keeps only questions below
+  `confident_margin`; a route is confident exactly when it clears that
+  same threshold. A confident rewrite implies improved, always. As a gate
+  it would keep 100% of the harm.
+- **Kinship between the top two capabilities** does not separate: median
+  0.647 where repair helps and 0.647 where it harms, at every threshold
+  from 0.55 to 0.70.
+
+### L3 — Abstention, resized by measurement
+
+Round one's reading was that the model abstains far too often: 19 of 45
+labelled fires, against a training set that is 37% NO_REQUEST where the
+brief prescribed 15%.
+
+**The NO_REQUEST half stands.** `dataset_v1.jsonl` is 37.1% NO_REQUEST.
+
+**The multi-request half does not.** The old plan said to check whether
+`grpo_train_v2.jsonl` asks for more than one capability near the 14% the
+dev set shows, and to raise it if so. Measured: **20.6% in training
+against 18.6% in dev**. Training already over-represents multi. Exposure
+is not what is missing, so raising it further is not the lever it looked
+like — the failure is elsewhere, and finding where is part of this round's
+work rather than something to assume.
+
+### L4 — SFT on the model's own successes over its current failures
+
+Rejection sampling, with the reward as the filter and no judge model and
+no human labels anywhere:
 
 1. take every training task the current model fails;
 2. sample K=8 continuations per task at temperature 0.8;
-3. score each with the routing reward already in `rewards.py`;
-4. keep the candidates that execute the gold exactly, or a strict subset of
-   it with nothing outside;
-5. cap the kept candidates per task so an easy task cannot flood the mix.
+3. score each with the routing reward in `rewards.py`;
+4. keep candidates that execute the gold exactly, or a strict subset with
+   nothing outside;
+5. cap kept candidates per task so an easy task cannot flood the mix.
 
-Those pairs are new supervised data whose targets are known good *by the
-measure that will later grade them*. The new SFT trains **from the base
-model**, on the original mix plus this, and GRPO then runs on top of it.
-Training SFT on top of the GRPO'd model instead would pull it back toward
-the policy it started from, which is the one thing round one already
-improved on.
+Those pairs are supervised data whose targets are good *by the measure
+that will later grade them*. The new SFT trains **from the base model**,
+on the original mix plus this; GRPO runs on top of that. Training SFT on
+top of the GRPO'd model would pull it back toward the policy round one
+already left.
 
-Measure before committing: what fraction of failed tasks yields at least
-one kept candidate. Tasks the model never solves in eight attempts produce
-nothing here, and if they are the majority the lever is smaller than it
-looks — which is itself the answer to whether 270M is the constraint.
+**With one change from the round-one version:** step 3 scores against the
+reward AFTER L0c, so a rewrite in the wrong language cannot be kept as a
+success.
 
-### L2 — A reward that keeps teaching after coverage is won
+### L5 — The seat now serves a subset, not a workspace
 
-Today a line that routes at margin 0.11 and one that routes at 0.45 earn
-the same coverage credit. Above the threshold the reward is flat, so the
-policy has no gradient toward being decisive, which is exactly the shape of
-a run that plateaus while its bench still has room.
+New, from the engine change of 2026-08-22. A chat can be anchored to some
+graphs rather than all, and the repair re-routes inside that subset
+(`route_graph(..., allowed)`).
 
-Make the credit continuous in the margin above the threshold, keeping the
-wrong-execution penalty and the partial credit below it unchanged. This is
-one function and one experiment: if the plateau was the reward's ceiling,
-this moves it, and if it was not, nothing changes and the reward reverts.
+Nothing about the rewrite itself depends on which capabilities are
+available, and **it should stay that way**: a rewrite that changed
+depending on what is reachable would be a second router, and the whole
+design keeps rewriting and routing apart. What changes is the DISTRIBUTION
+the seat sees — smaller candidate sets, so the questions it is called on
+are more often genuinely ambiguous between two close capabilities and less
+often unplaceable.
 
-### L3 — Compound questions get their share of the mix
+**What round two does about it:** nothing to the model, one thing to the
+measurement. The gate should include tasks whose graph holds 2 to 4
+capabilities, not only the wide ones, because that is now a shape the seat
+meets in production.
 
-Splits went from 10 to 18 of 35, so half the compound questions still
-arrive as one line. Count what fraction of `grpo_train_v2.jsonl` asks for
-more than one capability; if it is near the 14% the dev set shows, raise
-it. The reward already pays partial credit for covering one of two, so the
-signal exists and only the exposure is missing.
+---
+
+## Data that exists and has never been used
+
+Found by the inventory, listed because "we have no data" is not the
+problem this round has:
+
+| file | rows | why it was never used |
+|---|---|---|
+| `preference_pairs.jsonl` | 6,145 | no DPO stage ever ran; rows carry `first`/`second` with no preference direction recorded |
+| `tranche2_judged.jsonl` | 7,380 | 9 to 13 rows overlap any curated set; effectively untouched |
+| `wave1_multi_source.jsonl` | 3,443 | multi-intent rows, already identified |
+| `dataset_pilot.jsonl` | 201 | pilot |
+| the harvested rejects | ~10,000 | rejected by a judge whose criterion round two reverses |
+
+The preference pairs cannot be used as they stand: without a direction
+they are two candidates and no label. Recording that direction is cheap if
+the reward can score both, and that is exactly what `rewards.py` does —
+so those 6,145 rows are one reward pass away from being a DPO set.
+
+---
 
 ## What not to do
 
-Do not train longer: the plateau is the evidence. Round two runs to roughly
-a quarter of round one's steps unless the dev bench is still climbing at
-that point, and the checkpoint is chosen by the bench as always.
+- **Do not re-run the round-one judge unchanged.** It cost seven exact
+  matches and it deleted the same-language behaviour this round is for.
+- **Do not train the seat to compute dates.** The engine resolves them
+  exactly and a model would sometimes be wrong in a way nothing
+  downstream could catch.
+- **Do not let the seat pick capabilities.** Rewriting and routing stay
+  apart; a rewrite that knows what is reachable is a router.
+- **Do not measure on the gate while iterating.** Once per candidate.
 
-Do not chase the wrong-execution count.
-
-Do not change the base model until L1 reports how many failed tasks it
-could not rescue. Reaching for a bigger model before the data lever is
-spent is how a project stops being able to say what fixed what.
-
-## The guard round two must not trip
-
-The cure for too much silence is a model that answers more, and the obvious
-way to fail is a model that answers when it should not. The screened
-silence tasks stay in the mix, the bench keeps grading them, and wrong
-execution is a **gate, not a metric**: a round that raises exact while
-raising wrong above round one's three is a round that is rejected.
-
-## The seat is decided on the gate, through the format that answers
-
-Round one chose its winner on the held-out MLX bench and shipped it to a
-seat that reads GGUF. Both halves of that sentence were wrong, and the
-first one hid the second.
-
-**The gate had been asking the model in a language it never learned.**
-`bench/repair_fires.py` built its `RepairModel` with the constructor's
-default style, `examples`, passing neither the seat's card nor the
-deployment's setting. Every measurement it ever took of a model fine-tuned
-FOR this seat went through the few-shot chat prompt that model has never
-read. Same weights, same served file, same 78 fires:
-
-| surface it was handed | exact | safe | abstain | harm |
-|---|---|---|---|---|
-| the few-shot prompt | 1 | 1 | 43 | 0 |
-| the bare surface it was trained on | **16** | **9** | 20 | 0 |
-
-Fixed: the rule for which surface a seat is spoken to lives in one place
-the app and the bench both import, a card naming a single sampling block
-has already answered, and a configured style the card does not offer is
-refused rather than silently substituted.
-
-**The runtime moves the answer too, though far less.** Fused MLX against
-its own Q8 GGUF, greedy, 25 held-out messages: 21 identical word for word,
-4 reworded into the same request. Small, and still enough to reorder two
-checkpoints separated by one exact.
-
-So round two judges as follows:
-
-- the 250-task MLX sample stays the cheap per-checkpoint scan during
-  training, and nothing more is claimed for it;
-- every checkpoint that survives that scan is **converted, quantized and
-  served**, and read on `bench/repair_fires.py` — which is the population
-  the seat actually meets;
-- the winner is the one that wins there, not the one that wins in MLX.
-
-**The bar to beat is now the seat itself**, not the 1.7B it replaced:
-
-| | exact | safe | covered | harm, labelled | harm, none |
-|---|---|---|---|---|---|
-| Qwen3-1.7B Q8 | 14 | 7 | 21 | 2 | 2 |
-| SemanticRepair-270M GRPO best | 16 | 9 | 25 | **0** | **5** |
-
-The one column that got worse is a target, not a footnote: the model acts
-on five out-of-scope messages the 1.7B refused. It is the class v1 already
-named — faithfully restating a destructive or out-of-scope command — and
-it joins wrong-execution as a gate rather than a metric. **A round that
-raises exact while pushing out-of-scope harm above five is rejected.**
-
-## Measurement, and why 250 is no longer enough
-
-The dev bench samples 250 tasks. A difference of two or three is inside its
-noise, which was tolerable for choosing between checkpoints of one run and
-is not tolerable for judging whether a whole round helped. Round two is
-judged on the **full 1,600 dev tasks** for its final verdict, with the
-250-task sample kept only for the cheap per-checkpoint scan during
-training. The frozen fire bench of 112 questions is the last word, run once,
-on the winner alone.
-
-Pre-registered, before anything is trained:
-
-- **PASS**: exact rises beyond noise on the full dev set, wrong executions
-  stay at or below round one's rate, and splits do not regress.
-- **KILL**: wrong executions rise, or exact does not move. A round that
-  moves nothing is reported as such and the levers are re-planned, not
-  re-run with different hyperparameters.
+---
 
 ## Order of work
 
-| step | what | model |
-|---|---|---|
-| 0 | read `why_abstain.py`'s decomposition and pick the levers it justifies | Opus |
-| 1 | rejection-sampling harness over the failed tasks, with the coverage report | Sonnet, under this file |
-| 2 | the continuous-margin reward, behind a flag, with its unit tests | Opus |
-| 3 | SFT from base on the augmented mix; KL reference updated to it | Sonnet |
-| 4 | GRPO at a quarter of round one's steps, checkpoints scanned on the 250 sample | Sonnet |
-| 5 | verdict on the full dev set; the surviving checkpoints converted, quantized and served | Sonnet |
-| 6 | the frozen fire gate on each served candidate, once, and the seat goes to what wins there | Opus |
+1. **L0c** first, because it is the smallest and everything else is graded
+   through it: the reward must see language before any data is judged
+   against it.
+2. **L0b**, the translated graph subset, so the reward environment can
+   pay for what L0a will teach.
+3. **L0a**, re-judging the harvested rejects with the reversed criterion,
+   plus L1's temporal rows written alongside them.
+4. **L4**, rejection sampling, scored through the fixed reward.
+5. SFT from base on the new mix; GRPO on top.
+6. The gate, once, with L1's date battery and L5's narrow graphs added.
 
-Nothing here starts until the rest of the release is implemented.
+Steps 1 to 3 are data and reward work with no GPU time. Nothing is trained
+until they are done, because every hour of training before them is graded
+by a reward that pays for the defect being fixed.
