@@ -115,8 +115,28 @@ def main() -> None:
     tasks = kept
     # Sampled once and reused for every checkpoint: candidates compared on
     # different tasks are not compared at all.
-    random.Random(args.seed).shuffle(tasks)
-    tasks = tasks[: args.sample]
+    #
+    # And sampled evenly across languages, not off the top of the shuffled
+    # pile. English is a third of the tasks and every one of them is
+    # scorable, while the others depend on how far the translation got: a
+    # straight draw would be 61% English and would measure the one language
+    # the seat already handles. A language short of its share gives what it
+    # has, and the shortfall is printed rather than quietly redistributed.
+    rng = random.Random(args.seed)
+    rng.shuffle(tasks)
+    by_language: dict[str, list] = {}
+    for task in tasks:
+        by_language.setdefault(task["language"], []).append(task)
+    share = args.sample // max(1, len(by_language))
+    drawn = []
+    for language in sorted(by_language):
+        pool = by_language[language]
+        drawn += pool[:share]
+        if len(pool) < share:
+            print(f"{language}: solo {len(pool)} compiti scorabili, "
+                  f"ne servivano {share}")
+    rng.shuffle(drawn)
+    tasks = drawn
     multi = sum(1 for t in tasks if len(t["gold"]) > 1)
     print(f"{len(tasks)} compiti ({multi} a piu' capacita') su "
           f"{len({t['graph'] for t in tasks})} grafi")
