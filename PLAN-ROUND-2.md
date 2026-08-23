@@ -296,6 +296,36 @@ so those 6,145 rows are one reward pass away from being a DPO set.
 
 ---
 
+## Where the work has got to, 2026-08-23
+
+**L0a is done and measured.** `pipeline/readmit.py` re-admits 3,957 rows
+whose rewrite was in the question's language and corrects 1,433 wrong
+language labels. Accepted rows: 15,106 (49.7%) to **19,063 (62.7%)**, with
+no model calls.
+
+**L0c is done.** `train/score_on_env.py` reads a task's language, scores
+non-English tasks against contracts in that language, and counts a rewrite
+that changed language as its own verdict, subtracted from the score rather
+than filed under a routing miss. Tasks whose graph has no translation yet
+are left out and counted out loud instead of being scored across
+languages. The detector agreed with the tasks' own labels on 399 of 400
+sampled messages.
+
+**L0b is running.** `pipeline/translate_graphs.py` translates the reward
+graphs into the question's language, in the order of how many tasks are
+waiting on each, so a run stopped early leaves the most useful ones done.
+7,043 graph-language pairs are wanted: 3,716 Italian, 1,687 Spanish, 825
+German, 815 French.
+
+**The gap the live system actually failed on is being generated.**
+`pipeline/gap_multi.py` writes messages carrying exactly two, three or
+four independent requests, in five languages, with the request lines in
+the message's own language. It exists because a real Italian question
+naming three capabilities at once, the weather, the client list and a
+document's images, collided at a margin of 0.013, and the seat handed
+back one English line instead of three Italian ones. Of 14,283 training
+rows, 86 carry three requests or more.
+
 ## Order of work
 
 1. **L0c** first, because it is the smallest and everything else is graded
