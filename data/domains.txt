@@ -1,0 +1,382 @@
+Municipal water utility
+Housing authority office
+Local court clerk service
+Cemetery management company
+Public transit authority
+Fire department station
+Police precinct bureau
+Library branch system
+Parks and recreation department
+Waste collection service
+Urban planning consultancy
+Vital records office
+Election board administration
+Community development corporation
+Emergency management agency
+Animal control division
+Automotive stamping press operator
+Industrial boiler maintenance crew
+Precision CNC machining shop
+Food safety inspection contractor
+Heavy equipment rental yard
+Textile dyeing and finishing plant
+Structural steel fabrication shop
+Commercial printing press
+Chemical blending facility
+Plastic injection molding workshop
+Mining support services provider
+Aerospace component supplier
+Pharmaceutical packaging line
+Electrical substation maintenance team
+Cement kiln operation unit
+Railcar repair depot
+Alpine ski lift maintenance crew
+Beekeeping apiary operator
+Commercial crab potting fleet
+Conservation seed bank curator
+Cranberry bog drainage manager
+Dairy herd health technician
+Forestry mulching contractor
+Gillnet trawler deckhand
+Honey processing facility
+Lobster trap mending workshop
+Orchard pollination service provider
+Reforestation nursery grower
+Salt marsh restoration specialist
+Timber frame carpentry guild
+Wool scouring and carding plant
+Wildlife population surveyor
+Port stevedore gang
+Railway signaling maintenance crew
+Customs broker agency
+Intermodal container leasing firm
+Last mile delivery courier
+Air cargo forwarding agent
+Marine salvage tugboat operator
+Freight terminal gate attendant
+Cold chain logistics coordinator
+Drone package delivery service
+Cross-border trucking dispatcher
+Pallet exchange network hub
+Port security patrol unit
+Container inspection facility
+Railway ballast maintenance crew
+Shipping document clearance desk
+Scaffolding erection crew
+Tuckpointing masonry specialist
+Commercial roofing torch applicator
+Geotechnical boring rig operator
+Concrete pump truck driver
+Steel detail drafting shop
+Site drainage grading contractor
+Elevating machine inspection bureau
+Asphalt paver maintenance tech
+Insulated concrete form installer
+Brick veneer laying crew
+Structural glazing installation team
+Prefabricated bathroom module assembler
+Curb and gutter forming crew
+Post-tensioning strand tensioner
+Mud matting access path builder
+Equine physiotherapy clinic
+Veterinary surgical nursing unit
+Hospice palliative care coordinator
+Mobile veterinary house call service
+Assisted living facility administrator
+Pet cremation and memorial service
+Dental hygiene practice manager
+Home health aide agency
+Exotic animal vet technician
+Geriatric memory care specialist
+Veterinary dental radiology lab
+Community mental health counselor
+Rural midwifery service provider
+Pediatric occupational therapist
+Animal shelter adoption coordinator
+Veterinary pharmaceutical compounding pharmacy
+Microfilm digitization archive
+University campus bookstore operator
+Academic journal subscription manager
+School bus route planner
+Library special collections conservator
+Research lab glassware supply vendor
+Student housing maintenance crew
+Campus event security contractor
+Digital repository metadata specialist
+Archival paper preservation technician
+Academic conference registration desk
+University alumni association coordinator
+Public library mobile van driver
+Research grant proposal editing service
+Museum education program director
+Historical map reproduction studio
+Museum collection storage facility manager
+Theatrical set construction carpenter
+Oral history recording technician
+Local heritage society archivist
+Performing arts venue box office clerk
+Costume and prop rental warehouse operator
+Architectural salvage restoration shop
+Community theatre volunteer coordinator
+Historic district preservation consultant
+Live performance sound engineer
+Museum docent training program leader
+Cultural festival permit processing officer
+Indigenous language revitalization specialist
+Public art installation maintenance crew
+Heritage site visitor centre attendant
+Traditional craft apprenticeship workshop
+Butcher's shop meat counter clerk
+Farmers market stall vendor
+Independent coffee roastery barista
+Food truck catering chef
+Hotel housekeeping supervisor
+Restaurant dishwasher
+Bakery proofing room technician
+Event banquet setup crew
+Laundry service linen handler
+Guest relations concierge
+Catering sauce station cook
+Hotel maintenance plumber
+Retail loss prevention officer
+Confectionery shop display artist
+Wholesale produce packer
+Deli cold storage stocker
+Sewage pump station operator
+Stormwater drainage pipe installer
+Landfill gas extraction technician
+Hazardous waste transport driver
+Water meter reading route worker
+Wastewater treatment plant chemist
+Recycling facility sorting line operator
+Environmental impact assessment consultant
+Groundwater contamination remediation specialist
+Solar panel cleaning crew
+Wind turbine blade repair technician
+Biogas digester maintenance engineer
+Municipal solid waste collection driver
+Compost facility turning machine operator
+Leaky water main detection specialist
+Rainwater harvesting system installer
+Mountain bike trail guide
+Climbing wall route setter
+Bowling alley pinsetter repair technician
+Golf course greenkeeper
+Ski resort snowmaking technician
+Marina dock maintenance worker
+Public swimming pool lifeguard
+Trampoline park safety inspector
+Escape room puzzle designer
+Archery range equipment maintainer
+Horse stable groom
+Boutique gym yoga instructor
+Outdoor adventure tourism operator
+Community garden plot coordinator
+Indoor rock climbing gym manager
+Recreational fishing charter captain
+Carpenter's bench restorer
+Vintage bicycle frame builder
+Watch movement regulator
+Upholstery spring weaver
+Leather shoe sole repairer
+Musical instrument stringer
+Jewelry prong setter
+Automotive transmission rebuilder
+Aircraft avionics bench tester
+Marine engine head gasket replacer
+Industrial conveyor belt splicer
+Commercial kitchen hood cleaner
+HVAC refrigerant recovery technician
+Wooden furniture wax finisher
+Ceramic tile grout refresher
+Metal gate hinge adjuster
+Census data processing clerk
+Voter registration auditor
+Traffic signal timing engineer
+Pothole patching crew
+Street sign installation team
+Public library cataloguer
+Courtroom stenographer
+Probation officer
+Municipal code enforcement inspector
+Emergency dispatch coordinator
+Public transit route planner
+Parking meter calibration technician
+Storm drain cleaning vacuum operator
+Sidewalk accessibility ramp installer
+Community center front desk staff
+Vital records transcriptionist
+Industrial boiler tube inspector
+Precision CNC lathe operator
+Food canning sealer machine operator
+Textile loom repair technician
+Automotive paint booth sprayer
+Commercial printing press operator
+Plastic injection mold maker
+Steel mill furnace tender
+Paper pulp drying roller operator
+Glass bottle blowing machine operator
+Rubber tire vulcanization press operator
+Ceramic glaze kiln loader
+Wood chip pellet press operator
+Brewery hopper cleaning crew
+Dairy cheese aging cellar manager
+Candy wrapping line operator
+Sheepdog handler
+Oyster shell harvester
+Honeybee hive inspector
+Timber log skidder operator
+Poultry manure spreader driver
+Aquaculture net pen cleaner
+Mushroom composting yard worker
+Sawmill debarker operator
+Orchard pruning crew leader
+Fish processing smokehouse tender
+Grain silo inspection technician
+Livestock hoof trimming specialist
+Forestry fireline blazer
+Dairy milking parlor attendant
+Turf grass seed harvester operator
+Beehive wax renderer
+Salmon run weir gate operator
+Timber bark peeling machine operator
+Poultry egg grading line sorter
+Aquaculture feed barge driver
+Railcar brake adjuster
+Container yard spotter
+Customs broker agent
+Fleet maintenance mechanic
+Air cargo manifest clerk
+Intermodal rail drayman
+Marine salvage diver
+Freight forwarding dispatcher
+Pallet jack operator
+Cross-dock sorter
+Tugboat pilot
+Shipping documentation specialist
+Warehouse cycle counter
+Last-mile delivery driver
+Scaffolding erector
+Gutter cleaning crew
+Septic tank pump truck operator
+Brick mason
+Concrete formwork carpenter
+Elevator modernization technician
+Roofing underlayment installer
+Drywall taping and sanding specialist
+Window and door installation crew
+Fence post driver
+Foundation excavation operator
+Insulation blowing machine operator
+Tile setting and grouting artist
+Paint sprayer booth attendant
+Carpentry shop router table operator
+Commercial kitchen exhaust duct cleaner
+Vet tech assistant
+Mobile phlebotomist
+Hospice palliative nurse
+Home health aide
+Veterinary dental hygienist
+Animal behavior consultant
+Medical transcriptionist
+Clinical trial coordinator
+Occupational therapy assistant
+Physical therapy technician
+Speech language pathologist
+Dialysis unit nurse
+Radiology imaging technologist
+Surgical scrub tech
+Mental health crisis counselor
+Elderly care home manager
+Archival conservation specialist
+Museum exhibit lighting designer
+University grant proposal writer
+Community college admissions navigator
+Public library children's programming coordinator
+Academic journal copy editor
+Field research data entry clerk
+School cafeteria nutritionist
+Special education resource room aide
+Campus grounds maintenance supervisor
+Rare book binding artisan
+Library metadata cataloguer
+Educational toy repair technician
+Research lab safety officer
+Distance learning tech support specialist
+Local history society volunteer archivist
+Heritage site interpretation ranger
+Indigenous artifact repatriation liaison
+Theatrical quick change costume designer
+Museum collections registrar
+Folk dance troupe choreographer
+Architectural heritage surveyor
+Living history costumer
+Oral history recording engineer
+Cultural festival route planner
+Museum security guard
+Performing arts box office ticket taker
+Historic building fabric conservator
+Local theatre stagehand
+Intangible cultural heritage documentation specialist
+Regional opera chorus member
+Museum docent trainer
+Independent grocery store owner
+Corner bakery head baker
+Deli sandwich maker
+Food truck operator
+Hotel concierge
+Boutique hotel front desk agent
+Restaurant busser
+Catering event coordinator
+Bed and breakfast innkeeper
+Commercial dishwasher
+Night club bouncer
+Tour guide
+Spa massage therapist
+Farmers market vendor
+Vending machine route attendant
+Community kitchen volunteer
+Septic tank pump operator
+Stormwater drain cleaner
+Biogas plant control room operator
+Wet waste sorting facility worker
+Leachate treatment plant chemist
+Solar panel cleaning crew lead
+Hydroelectric dam gate operator
+Recycling center baling machine operator
+Groundwater monitoring well technician
+Compost facility temperature monitor
+Urban heat island mitigation planner
+Sewer line CCTV inspection operator
+Landfill gas collection pump maintainer
+Indoor skatepark floor sander
+Golf course bunker raker
+Tennis court net installer
+Bowling alley pinsetter mechanic
+Archery range target repairer
+Horseback riding lesson instructor
+Dog agility course designer
+Kayak launch ramp maintenance worker
+Campfire wood splitter
+Fishing tackle shop stockist
+Ski boot fitting specialist
+Rock climbing rope inspector
+Outdoor adventure trip leader
+Beach volleyball net installer
+Mini golf hole keeper
+Bicycle frame welder
+Vintage watch movement restorer
+Upholstery foam cutter
+Custom knife blade grinder
+Industrial sewing machine technician
+Leather saddle maker
+Wooden boat caulker
+Ceramic kiln repair specialist
+Antique furniture refinisher
+Glass art fusing studio artisan
+Handmade jewelry casting technician
+Saddle stitching leather worker
+Beehive frame repairman
+Fishing rod blank shaper
+Skateboard deck laminator
+Welding torch calibration tech
