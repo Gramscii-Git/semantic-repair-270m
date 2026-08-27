@@ -8,9 +8,20 @@ exact match of the whole completion, and on the two properties routing
 actually depends on: the sentinel used only where it belongs, and the
 right number of lines.
 
-    cd train && uv run --with "mlx-lm>=0.31.1" python pick_checkpoint.py
+    cd train && uv run --with "mlx-lm==0.31.3" python pick_checkpoint.py
+
+The pin is exact on purpose: uv resolves a loose bound to the newest
+release at run time, so training and grading could silently run on two
+different loaders. Bump it deliberately, both here and in the training
+command, never by resolution.
 
 Greedy decoding, so a checkpoint's score is a fact rather than a sample.
+A run saving every 200 iterations leaves a hundred candidates, and judging
+each on the whole split costs a day of generation for a precision the
+split cannot carry: on a thousand examples the standard error is above a
+point, while neighbouring checkpoints differ by less. So the search is a
+coarse sweep first — every Nth candidate on a slice of the split — and
+only its best few are judged on the whole of it, which is what decides.
 The winner is staged as `adapters.safetensors` so the serving path picks
 it up, and the run's own final weights are kept beside it as
 `final_adapters.safetensors` rather than being overwritten by the search.
@@ -70,12 +81,15 @@ def main() -> None:
     ap.add_argument("--adapters", default=str(HERE.parent / "runs" / "gemma3-270m-base"))
     ap.add_argument("--test", default=str(HERE / "data" / "test.jsonl"))
     ap.add_argument("--limit", type=int, default=0, help="0 = the whole split")
+    ap.add_argument("--stride", type=int, default=1,
+                    help="the sweep judges every Nth checkpoint; the final weights always stand")
+    ap.add_argument("--finalists", type=int, default=0,
+                    help="0 = one pass; N = the N best of the sweep are judged on the whole split")
     ap.add_argument("--max-tokens", type=int, default=64)
     args = ap.parse_args()
 
     examples = rows(Path(args.test))
-    if args.limit:
-        examples = examples[: args.limit]
+    sweep = examples[: args.limit] if args.limit else examples
     adapter_dir = Path(args.adapters)
     final = adapter_dir / "adapters.safetensors"
     if not final.exists():
@@ -87,20 +101,34 @@ def main() -> None:
     kept_final = adapter_dir / "final_adapters.safetensors"
     if not kept_final.exists():
         shutil.copy(final, kept_final)
-    candidates = sorted(adapter_dir.glob("0*_adapters.safetensors")) + [kept_final]
+    saved = sorted(adapter_dir.glob("0*_adapters.safetensors"))
+    candidates = saved[:: args.stride] + [kept_final]
 
-    print(f"{len(examples)} test examples, {len(candidates)} checkpoints, greedy\n")
-    results = []
-    for ckpt in candidates:
-        shutil.copy(ckpt, final)
-        model, tokenizer = load(args.model, adapter_path=str(adapter_dir))
-        s = score(model, tokenizer, examples, args.max_tokens)
-        results.append((ckpt, s))
-        print(f"  {ckpt.name:<32} exact {s['exact']:>4}/{s['n']} "
-              f"({s['exact_pct']:.1f}%)  sentinel {s['sentinel_right']}/{s['sentinel_cases']}  "
-              f"lines {s['lines_right']}/{s['n']}")
+    def judge(ckpts: list[Path], on: list[dict]) -> list[tuple[Path, dict]]:
+        print(f"{len(on)} test examples, {len(ckpts)} checkpoints, greedy\n", flush=True)
+        graded = []
+        for ckpt in ckpts:
+            shutil.copy(ckpt, final)
+            model, tokenizer = load(args.model, adapter_path=str(adapter_dir))
+            s = score(model, tokenizer, on, args.max_tokens)
+            graded.append((ckpt, s))
+            print(f"  {ckpt.name:<32} exact {s['exact']:>4}/{s['n']} "
+                  f"({s['exact_pct']:.1f}%)  sentinel {s['sentinel_right']}/{s['sentinel_cases']}  "
+                  f"lines {s['lines_right']}/{s['n']}", flush=True)
+        return graded
 
-    winner, best = max(results, key=lambda r: (r[1]["exact"], r[1]["lines_right"]))
+    def ranked(graded: list[tuple[Path, dict]]) -> list[tuple[Path, dict]]:
+        return sorted(graded, key=lambda r: (r[1]["exact"], r[1]["lines_right"]), reverse=True)
+
+    results = judge(candidates, sweep)
+    if args.finalists and len(sweep) < len(examples):
+        finalists = [ckpt for ckpt, _ in ranked(results)[: args.finalists]]
+        if kept_final not in finalists:
+            finalists.append(kept_final)
+        print(f"\nthe whole split decides among {len(finalists)}\n", flush=True)
+        results = judge(sorted(finalists), examples)
+
+    winner, best = ranked(results)[0]
     print(f"\nwinner: {winner.name} — exact {best['exact']}/{best['n']} "
           f"({best['exact_pct']:.1f}%)")
     # Whatever the loop left staged is not the verdict: the winner is
