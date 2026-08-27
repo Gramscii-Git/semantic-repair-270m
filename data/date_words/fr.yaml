@@ -1,0 +1,108 @@
+# The date words readers of a French workspace write.
+#
+# Same schema as the engine's own `workspace/<code>/dates.yaml`, and the
+# same rule: the engine holds arithmetic, the words live in a file. This
+# one sits with the bench because the product has no French workspace yet
+# — a language directory there is a WHOLE workspace, and half of one is
+# the fragment that rule forbids. The day a French workspace is added,
+# this file moves into it unchanged.
+
+# Month name to its number.
+months:
+  janvier: 1
+  février: 2
+  fevrier: 2
+  mars: 3
+  avril: 4
+  mai: 5
+  juin: 6
+  juillet: 7
+  août: 8
+  aout: 8
+  septembre: 9
+  octobre: 10
+  novembre: 11
+  décembre: 12
+  decembre: 12
+
+# Weekday name to its number, Monday being 0, as the calendar counts.
+weekdays:
+  lundi: 0
+  mardi: 1
+  mercredi: 2
+  jeudi: 3
+  vendredi: 4
+  samedi: 5
+  dimanche: 6
+
+# Named days. A fixed feast is written MM-DD; a moveable one names the rule
+# that computes it, optionally offset by days: `easter`, `easter+1`.
+holidays:
+  pâques: easter
+  paques: easter
+  lundi de pâques: easter+1
+  ascension: easter+39
+  pentecôte: easter+49
+  pentecote: easter+49
+  noël: 12-25
+  noel: 12-25
+  nouvel an: 01-01
+  jour de l'an: 01-01
+  épiphanie: 01-06
+  epiphanie: 01-06
+  toussaint: 11-01
+  assomption: 08-15
+  fête nationale: 07-14
+
+# How this language says "the one before" and "the one after" a named day.
+  saint-jean: 06-24
+  saint-valentin: 02-14
+  toussaint: 11-01
+before: [avant]
+after: [après, apres]
+
+# How it asks for one end of a matching set. Every form written out: the
+# engine matches these literally rather than stemming, because stemming
+# rules are a language's own and would be one more thing living in code.
+latest: [dernier, dernière, derniers, dernières, derniere, dernieres,
+         plus récent, plus récente, plus recent, plus recente]
+earliest: [premier, première, premiere]
+
+# Days named by their distance from today.
+yesterday: [hier]
+today: [aujourd'hui, aujourd hui]
+last_week: [la semaine dernière, semaine dernière, la semaine derniere,
+            semaine derniere]
+last_month: [le mois dernier, mois dernier]
+
+# How a past weekday is named. `{weekday}` stands for any name above, so
+# the placeholder's position is what differs between languages.
+last_weekday:
+  - "{weekday} dernier"
+  - "{weekday} dernière"
+  - "{weekday} derniere"
+
+# The verbs that make a date about when a file ARRIVED here rather than
+# about the day the document itself is about. Only verbs of putting
+# something INTO the library: "écrit le 3 mars" is about the document
+# however it got here.
+arrival: [téléchargé, téléchargée, téléchargés, téléchargées, telecharge,
+          téléversé, téléversée, televerse, ajouté, ajoutée, ajoutés,
+          ajoutées, ajoute, importé, importée, importés, importées, importe]
+
+# The day after, and the period the reader is standing in.
+tomorrow: [demain]
+this_week: [cette semaine]
+this_month: [ce mois, ce mois-ci, ce mois ci]
+this_year: [cette année, cette annee, année en cours]
+last_year: [l'année dernière, année dernière, l'an dernier, an dernier,
+            l'annee derniere, annee derniere, il y a un an]
+
+# Counted units, with `{n}` standing for the number.
+last_n_months: ["{n} derniers mois", "derniers {n} mois"]
+last_n_years: ["{n} dernières années", "{n} dernieres annees"]
+months_ago: ["il y a {n} mois"]
+years_ago: ["il y a {n} ans", "il y a {n} an"]
+
+# A span of years, both ends named.
+year_range: ["de {from} à {to}", "entre {from} et {to}", "{from}-{to}"]

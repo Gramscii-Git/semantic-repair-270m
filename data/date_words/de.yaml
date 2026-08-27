@@ -1,0 +1,108 @@
+# The date words readers of a German workspace write.
+#
+# Same schema as the engine's own `workspace/<code>/dates.yaml`, and the
+# same rule: the engine holds arithmetic, the words live in a file. This
+# one sits with the bench because the product has no German workspace yet
+# — a language directory there is a WHOLE workspace, and half of one is
+# the fragment that rule forbids. The day a German workspace is added,
+# this file moves into it unchanged.
+
+# Month name to its number.
+months:
+  januar: 1
+  jänner: 1
+  februar: 2
+  märz: 3
+  maerz: 3
+  april: 4
+  mai: 5
+  juni: 6
+  juli: 7
+  august: 8
+  september: 9
+  oktober: 10
+  november: 11
+  dezember: 12
+
+# Weekday name to its number, Monday being 0, as the calendar counts.
+weekdays:
+  montag: 0
+  dienstag: 1
+  mittwoch: 2
+  donnerstag: 3
+  freitag: 4
+  samstag: 5
+  sonnabend: 5
+  sonntag: 6
+
+# Named days. A fixed feast is written MM-DD; a moveable one names the rule
+# that computes it, offset FORWARD only: `easter`, `easter+1`. Karfreitag
+# and the other days that fall before Easter have no form here, because the
+# engine states none and a vocabulary cannot invent one.
+holidays:
+  ostern: easter
+  ostersonntag: easter
+  ostermontag: easter+1
+  himmelfahrt: easter+39
+  christi himmelfahrt: easter+39
+  pfingsten: easter+49
+  pfingstmontag: easter+50
+  weihnachten: 12-25
+  heiligabend: 12-24
+  neujahr: 01-01
+  silvester: 12-31
+  heilige drei könige: 01-06
+  tag der deutschen einheit: 10-03
+
+# How this language says "the one before" and "the one after" a named day.
+  heiligabend: 12-24
+  valentinstag: 02-14
+  allerheiligen: 11-01
+before: [vor]
+after: [nach]
+
+# How it asks for one end of a matching set. Every form written out: the
+# engine matches these literally rather than stemming, because stemming
+# rules are a language's own and would be one more thing living in code.
+latest: [letzter, letzte, letztes, letzten, neuester, neueste, neuesten,
+         jüngste, juengste]
+earliest: [erster, erste, erstes, ersten]
+
+# Days named by their distance from today.
+yesterday: [gestern]
+today: [heute]
+last_week: [letzte woche, letzter woche, letzten woche, vergangene woche,
+            vergangener woche, vergangenen woche]
+last_month: [letzter monat, letzten monat, vergangener monat,
+             vergangenen monat]
+
+# How a past weekday is named. `{weekday}` stands for any name above, so
+# the placeholder's position is what differs between languages.
+last_weekday:
+  - "letzten {weekday}"
+  - "letzter {weekday}"
+  - "vergangenen {weekday}"
+  - "{weekday} letzter woche"
+
+# The verbs that make a date about when a file ARRIVED here rather than
+# about the day the document itself is about. Only verbs of putting
+# something INTO the library: "geschrieben am 3. März" is about the
+# document however it got here.
+arrival: [hochgeladen, hochladen, hinzugefügt, hinzugefuegt, hinzufügen,
+          importiert, importieren, eingefügt, eingefuegt]
+
+# The day after, and the period the reader is standing in.
+tomorrow: [morgen]
+this_week: [diese woche, dieser woche]
+this_month: [diesen monat, diesem monat, dieser monat]
+this_year: [dieses jahr, diesem jahr]
+last_year: [letztes jahr, letztem jahr, im letzten jahr, vergangenes jahr, vor einem jahr]
+
+# Counted units, with `{n}` standing for the number.
+last_n_months: ["letzten {n} monate", "letzten {n} monaten"]
+last_n_years: ["letzten {n} jahre", "letzten {n} jahren"]
+months_ago: ["vor {n} monaten", "vor {n} monat"]
+years_ago: ["vor {n} jahren", "vor {n} jahr"]
+
+# A span of years, both ends named.
+year_range: ["von {from} bis {to}", "zwischen {from} und {to}", "{from}-{to}"]

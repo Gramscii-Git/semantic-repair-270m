@@ -1,0 +1,107 @@
+# The date words readers of a Spanish workspace write.
+#
+# Same schema as the engine's own `workspace/<code>/dates.yaml`, and the
+# same rule: the engine holds arithmetic, the words live in a file. This
+# one sits with the bench because the product has no Spanish workspace yet
+# — a language directory there is a WHOLE workspace, and half of one is
+# the fragment that rule forbids. The day a Spanish workspace is added,
+# this file moves into it unchanged.
+
+# Month name to its number.
+months:
+  enero: 1
+  febrero: 2
+  marzo: 3
+  abril: 4
+  mayo: 5
+  junio: 6
+  julio: 7
+  agosto: 8
+  septiembre: 9
+  setiembre: 9
+  octubre: 10
+  noviembre: 11
+  diciembre: 12
+
+# Weekday name to its number, Monday being 0, as the calendar counts.
+weekdays:
+  lunes: 0
+  martes: 1
+  miércoles: 2
+  miercoles: 2
+  jueves: 3
+  viernes: 4
+  sábado: 5
+  sabado: 5
+  domingo: 6
+
+# Named days. A fixed feast is written MM-DD; a moveable one names the rule
+# that computes it, offset FORWARD only: `easter`, `easter+1`. Viernes
+# santo and the other days that fall before Easter have no form here,
+# because the engine states none and a vocabulary cannot invent one.
+holidays:
+  pascua: easter
+  domingo de pascua: easter
+  lunes de pascua: easter+1
+  navidad: 12-25
+  nochebuena: 12-24
+  nochevieja: 12-31
+  año nuevo: 01-01
+  ano nuevo: 01-01
+  reyes: 01-06
+  epifanía: 01-06
+  epifania: 01-06
+  asunción: 08-15
+  asuncion: 08-15
+
+# How this language says "the one before" and "the one after" a named day.
+  san juan: 06-24
+  san valentín: 02-14
+  día de la madre: 05-04
+  todos los santos: 11-01
+before: [antes de, antes del, antes]
+after: [después de, despues de, después del, despues del, tras]
+
+# How it asks for one end of a matching set. Every form written out: the
+# engine matches these literally rather than stemming, because stemming
+# rules are a language's own and would be one more thing living in code.
+latest: [último, última, últimos, últimas, ultimo, ultima, ultimos, ultimas,
+         más reciente, mas reciente, más recientes, mas recientes]
+earliest: [primero, primera, primer]
+
+# Days named by their distance from today.
+yesterday: [ayer]
+today: [hoy]
+last_week: [la semana pasada, semana pasada]
+last_month: [el mes pasado, mes pasado]
+
+# How a past weekday is named. `{weekday}` stands for any name above, so
+# the placeholder's position is what differs between languages.
+last_weekday:
+  - "{weekday} pasado"
+  - "{weekday} pasada"
+  - "el {weekday} pasado"
+
+# The verbs that make a date about when a file ARRIVED here rather than
+# about the day the document itself is about. Only verbs of putting
+# something INTO the library: "escrito el 3 de marzo" is about the
+# document however it got here.
+arrival: [subido, subida, subidos, subidas, subir, cargado, cargada,
+          cargados, cargadas, añadido, anadido, añadida, agregado, agregada,
+          importado, importada, importados, importadas]
+
+# The day after, and the period the reader is standing in.
+tomorrow: [mañana, manana]
+this_week: [esta semana]
+this_month: [este mes]
+this_year: [este año, este ano, año en curso]
+last_year: [el año pasado, año pasado, el ano pasado, ano pasado, hace un año, hace un ano]
+
+# Counted units, with `{n}` standing for the number.
+last_n_months: ["últimos {n} meses", "ultimos {n} meses"]
+last_n_years: ["últimos {n} años", "ultimos {n} anos"]
+months_ago: ["hace {n} meses", "hace {n} mes"]
+years_ago: ["hace {n} años", "hace {n} anos"]
+
+# A span of years, both ends named.
+year_range: ["de {from} a {to}", "entre {from} y {to}", "{from}-{to}"]
