@@ -106,3 +106,33 @@ years_ago: ["vor {n} jahren", "vor {n} jahr"]
 
 # A span of years, both ends named.
 year_range: ["von {from} bis {to}", "zwischen {from} und {to}", "{from}-{to}"]
+
+numbers:
+  ein: 1
+  eine: 1
+  einem: 1
+  zwei: 2
+  drei: 3
+  vier: 4
+  fünf: 5
+  sechs: 6
+  sieben: 7
+  acht: 8
+  neun: 9
+  zehn: 10
+  zwölf: 12
+  fünfzehn: 15
+  zwanzig: 20
+  dreißig: 30
+
+last_n_days: ["letzten {n} tage", "letzten {n} tagen"]
+last_n_weeks: ["letzten {n} wochen", "letzte {n} wochen"]
+days_ago: ["vor {n} tagen", "vor {n} tag"]
+weeks_ago: ["vor {n} wochen", "vor {n} woche"]
+
+recently:
+  kürzlich: 30
+  kuerzlich: 30
+  neulich: 30
+  in letzter zeit: 90
+  dieser tage: 7
