@@ -15,6 +15,11 @@ release at run time, so training and grading could silently run on two
 different loaders. Bump it deliberately, both here and in the training
 command, never by resolution.
 
+The score ranks the candidates; a gate, when one is given, decides among
+them: the winner is the best score of those that pass it, because at the
+top of the ranking the scores differ by less than the split's own error
+while the gate is the property the model is accepted for.
+
 Greedy decoding, so a checkpoint's score is a fact rather than a sample.
 A run saving every 200 iterations leaves a hundred candidates, and judging
 each on the whole split costs a day of generation for a precision the
@@ -29,7 +34,9 @@ it up, and the run's own final weights are kept beside it as
 
 import argparse
 import json
+import shlex
 import shutil
+import subprocess
 from pathlib import Path
 
 from mlx_lm import generate, load
@@ -85,6 +92,9 @@ def main() -> None:
                     help="the sweep judges every Nth checkpoint; the final weights always stand")
     ap.add_argument("--finalists", type=int, default=0,
                     help="0 = one pass; N = the N best of the sweep are judged on the whole split")
+    ap.add_argument("--gate", default="",
+                    help="a command run with each finalist staged, best first: the first "
+                         "that exits 0 is the winner")
     ap.add_argument("--max-tokens", type=int, default=64)
     args = ap.parse_args()
 
@@ -128,7 +138,24 @@ def main() -> None:
         print(f"\nthe whole split decides among {len(finalists)}\n", flush=True)
         results = judge(sorted(finalists), examples)
 
-    winner, best = ranked(results)[0]
+    # The score ranks, the gate decides. At the top of the ranking the
+    # candidates differ by a couple of examples out of a thousand — far
+    # inside the split's own error — while the gate is the property the
+    # model is accepted for. So the winner is the best score AMONG those
+    # that pass; with nobody passing, the best score is staged and said.
+    standing = ranked(results)
+    winner, best = standing[0]
+    if args.gate:
+        for ckpt, s_ in standing:
+            shutil.copy(ckpt, final)
+            print(f"\ngate on {ckpt.name}", flush=True)
+            code = subprocess.call(shlex.split(args.gate))
+            print(f"gate on {ckpt.name}: {'PASS' if code == 0 else 'FAIL'}", flush=True)
+            if code == 0:
+                winner, best = ckpt, s_
+                break
+        else:
+            print("no finalist passed the gate: the best score is staged", flush=True)
     print(f"\nwinner: {winner.name} — exact {best['exact']}/{best['n']} "
           f"({best['exact_pct']:.1f}%)")
     # Whatever the loop left staged is not the verdict: the winner is

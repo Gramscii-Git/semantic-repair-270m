@@ -1,34 +1,38 @@
-"""The local models this pipeline talks to, each at its own published
-preset, and the one call helper they share.
+"""The local model this pipeline talks to, at its published preset, and
+the one call helper every script shares.
 
-Sampling comes from each model's own card. The departures are deliberate
-and measured, never taste:
+Since 2026-08-25 there is ONE model on the machine for generating and
+judging: Qwen3.8-27B on :8021. The 35B generator (:8017, removed
+2026-08-23) and the Gemma-4-31B judge (:8020, removed 2026-08-25) are
+gone, and with them the rule "the judge is never the generator" — it
+cannot hold with a single model. What still separates the two roles:
 
-- reasoning is off everywhere. Under their native templates both the
-  generator and the judge reason into `reasoning_content`, which costs
-  25x on the judge (41s per example against 1.7s) and 30x on the dense
-  generator, for verdicts and examples that measured no better. What the
-  judge decides is a two-word verdict against explicit rules, not a
-  problem to solve.
-- the judge decodes greedily, so a verdict does not change between runs.
-- every key a card does not name is sent explicitly, to neutralize
-  llama-server's own defaults (top_k 40, min_p 0.05), which would apply
-  in silence otherwise.
+- the judge decodes greedily (temperature 0, seeded), so a verdict does
+  not change between runs, while the generator samples at its card's
+  instruct preset;
+- the judge reads explicit rules and answers a two-word verdict; the
+  newer seats (dates) add a deterministic gate in front of it, so the
+  model only decides what the rules cannot.
 
-Coexistence is measured, not assumed: with the shared gramscii stack
-stopped, the 35B generator and the 31B judge run stable side by side
-(that is what the overnight pipeline does). The 27B runs strictly alone.
-Three heavy models at once exhaust the machine and llama-server answers
-500 with a compute error rather than queueing.
+Reasoning is off everywhere: under its native template the 27B reasons
+into `reasoning_content`, which costs 30x for verdicts and examples that
+measured no better. Every key the card does not name is sent explicitly,
+to neutralize llama-server's own defaults (top_k 40, min_p 0.05), which
+would apply in silence otherwise. The plist serves the THINKING half of
+the card; the INSTRUCT half below is what applies once thinking is off
+(see `sampling.py` for why presence_penalty 1.5 matters).
+
+The names GENERATOR, GENERATOR_ALT and JUDGE are kept because five
+scripts import them; all three resolve to the same server.
 """
 
 import httpx
 
-# Qwen3.6-35B-A3B, non-thinking preset from its card. Mixture of experts,
-# so ~3B active: 19s for a batch of ten examples against the dense 27B's
-# 587s with reasoning on.
+_URL = "http://127.0.0.1:8021"
+
+# Qwen3.8-27B, instruct (non-thinking) preset from its card.
 GENERATOR = {
-    "url": "http://127.0.0.1:8017",
+    "url": _URL,
     "sampling": {
         "temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0,
         "presence_penalty": 1.5, "repeat_penalty": 1.0,
@@ -36,26 +40,16 @@ GENERATOR = {
     },
 }
 
-# Qwen3.8-27B, instruct (non-thinking) preset from its card. The second
-# source, run in its own phase so a single generator's habits do not
-# become the dataset's shape. Its server is NOT kept running: start it on
-# :9225 before any --source 27b run, or every batch fails on connection.
-GENERATOR_ALT = {
-    "url": "http://127.0.0.1:9225",
-    "sampling": {
-        "temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0,
-        "presence_penalty": 1.5, "repeat_penalty": 1.0,
-        "chat_template_kwargs": {"enable_thinking": False},
-    },
-}
+# Formerly the second source; now the same model. `--source 27b` and
+# `--source 35b` produce the same thing.
+GENERATOR_ALT = GENERATOR
 
-# Gemma-4-31B QAT, its card's preset made greedy, reasoning off. Never the
-# model that generated the example it audits.
+# The same 27B, made greedy so verdicts are reproducible.
 JUDGE = {
-    "url": "http://127.0.0.1:8020",
+    "url": _URL,
     "sampling": {
-        "temperature": 0.0, "top_p": 0.95, "top_k": 64, "min_p": 0.0,
-        "repeat_penalty": 1.0,
+        "temperature": 0.0, "top_p": 0.8, "top_k": 20, "min_p": 0.0,
+        "presence_penalty": 1.5, "repeat_penalty": 1.0,
         "chat_template_kwargs": {"enable_thinking": False},
     },
 }

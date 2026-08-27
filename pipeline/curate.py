@@ -4,14 +4,17 @@
 
 Four gates, all deterministic:
 
-- geometry: every request line must sit closer to its own message than
-  to any of a fixed sample of other messages, in the router's own
+- geometry: every request line must sit further above the jury's own
+  spread than an unrelated message ever gets, in the router's own
   embedding space. A line copied from the prompt's worked examples, or
   drifted onto another topic, fails this without anyone reading it. The
-  sample is fixed at 512: against the whole dataset the test would get
-  harder the more data we had, since every line would face ever more
-  near-twins of its own message, and a filter whose strictness depends on
-  dataset size is not measuring the example.
+  jury is 512 messages holding the SAME number of requests, so a message
+  that spreads itself over four topics is measured against messages that
+  spread themselves the same way. Fixed at 512 per bucket: against the
+  whole dataset the test would get harder the more data we had, since
+  every line would face ever more near-twins of its own message, and a
+  filter whose strictness depends on dataset size is not measuring the
+  example.
 - form: bare lines only. Framing ("the user wants"), list markers and
   trailing punctuation are rejected rather than trimmed: a generator that
   produces them produces other things too.
@@ -57,6 +60,14 @@ MAX_LANGUAGE_RATIO = 1.3
 # The fixed jury for the geometry check, and the one seed everything
 # order-dependent uses: kept constant so a re-run keeps the same dataset.
 GEOMETRY_SAMPLE = 512
+# How far above the jury's own spread a line has to sit to count as
+# belonging to its message. Measured on 5.016 judged rows against forged
+# rows built by giving a message somebody else's lines: at 3 sigma the
+# forged rows get through 0,38% of the time; at 2,5 they get through 0,9%.
+GEOMETRY_SIGMAS = 3.0
+# A bucket smaller than this cannot describe a spread, so its rows are
+# judged against the mixed jury instead.
+GEOMETRY_MIN_BUCKET = 64
 SEED = 42
 
 
@@ -132,6 +143,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="source", default="data/judged.jsonl")
     ap.add_argument("--out", default="data/dataset.jsonl")
+    # What admits a row. "judged" takes the judge's ACCEPT; "gates" takes
+    # every row and lets the four checks below decide alone. The second is
+    # for rows nobody judged, and for the finding that produced this
+    # option: the round-one judge cost seven exact matches and deleted the
+    # same-language rewrites this round exists to teach, while the gates
+    # here vote with no model at all.
+    ap.add_argument("--admit", choices=("judged", "gates"), default="judged")
     args = ap.parse_args()
 
     rows = [json.loads(line) for line in
@@ -139,7 +157,8 @@ def main() -> None:
     paired = pair_up_minimal_pairs(rows)
     if paired:
         print(f"  minimal pairs given retroactive groups: {paired}")
-    kept = [row for row in rows if row.get("verdict") == "ACCEPT"]
+    kept = ([row for row in rows if row.get("verdict") == "ACCEPT"]
+            if args.admit == "judged" else list(rows))
     dropped = {"judge": len(rows) - len(kept)}
 
     survivors = []
@@ -175,6 +194,32 @@ def main() -> None:
     # raise "against" — mask the whole group, not just the row itself
     jury_groups = [survivors[j].get("group") for j in jury]
 
+    # One jury per request count, because the comparison is otherwise
+    # rigged by how many requests a message holds. A message asking four
+    # things spreads itself over four topics, so it stands further from
+    # each of its own lines than a single-request message does from its
+    # one line — while the jury it is measured against is mostly
+    # single-request messages, standing close to whatever they are about.
+    # Judged that way the gate reads the SHAPE of the message rather than
+    # whether the line belongs to it: measured, 94% of one-request rows
+    # survived against 12% at three and 1% at four.
+    #
+    # A jury of messages holding the same number of requests puts the same
+    # spreading on both sides of the comparison.
+    by_count: dict[int, list[int]] = {}
+    for index, row in enumerate(survivors):
+        by_count.setdefault(len(row["requests"]), []).append(index)
+    peers = {
+        count: sorted(_random.sample(pool, min(GEOMETRY_SAMPLE, len(pool))))
+        for count, pool in by_count.items()
+        if len(pool) >= GEOMETRY_MIN_BUCKET
+    }
+    peer_matrix = {count: messages[rank] for count, rank in peers.items()}
+    peer_groups = {
+        count: [survivors[j].get("group") for j in rank]
+        for count, rank in peers.items()
+    }
+
     # all request lines embedded in one batched pass, then indexed per row
     flat_lines: list[str] = []
     line_spans: list[tuple[int, int]] = []
@@ -195,15 +240,28 @@ def main() -> None:
         start, stop = line_spans[index]
         lines = line_matrix[start:stop]
         own = lines @ messages[index]
-        against = lines @ jury_matrix.T
-        if index in jury:
-            against[:, jury.index(index)] = -1.0
+        count = len(row["requests"])
+        panel = peers.get(count, jury)
+        panel_matrix = peer_matrix.get(count, jury_matrix)
+        panel_groups = peer_groups.get(count, jury_groups)
+        against = lines @ panel_matrix.T
+        keep = np.ones(len(panel), dtype=bool)
+        if index in panel:
+            keep[panel.index(index)] = False
         group = row.get("group")
         if group:
-            for column, jury_group in enumerate(jury_groups):
-                if jury_group == group:
-                    against[:, column] = -1.0
-        if np.all(own > against.max(axis=1)):
+            for column, panel_group in enumerate(panel_groups):
+                if panel_group == group:
+                    keep[column] = False
+        against = against[:, keep]
+        # Not "nearer than every juror": a line about the cat's food is
+        # legitimately near a message that is ONLY about the cat's food,
+        # and the line's own message, which also books a plumber, cannot
+        # win that comparison however well it owns the line. What says the
+        # line belongs here is that its own message stands far outside
+        # what an unrelated message scores.
+        floor = against.mean(axis=1) + GEOMETRY_SIGMAS * against.std(axis=1)
+        if np.all(own > floor):
             geometric.append(row)
             geometric_indices.append(index)
         else:

@@ -360,13 +360,22 @@ def phase_S(state: dict) -> str:
     # the whole split is a day of greedy generation for a precision the
     # split cannot carry. A coarse sweep finds the plateau, the whole
     # split decides among its best.
-    code, out = run(MLX + ["python", "pick_checkpoint.py", "--adapters", "../runs/gemma3-270m-v17",
-                           "--test", "data_v17/test.jsonl",
-                           "--limit", "250", "--stride", "8", "--finalists", "3"],
-                    "S", cwd=PROJECT / "train")
-    if code != 0:
-        raise RuntimeError(f"pick_checkpoint exited {code}")
-    winner = next((ln for ln in out.splitlines() if ln.startswith("winner:")), "winner: ?")
+    picked = run_dir / "winner.txt"
+    if picked.exists():
+        winner = f"winner: {picked.read_text().strip()}"
+        say(f"S: {winner} — already chosen and staged")
+    else:
+        code, out = run(MLX + ["python", "pick_checkpoint.py", "--adapters", "../runs/gemma3-270m-v17",
+                               "--test", "data_v17/test.jsonl",
+                               "--limit", "250", "--stride", "8", "--finalists", "3",
+                               "--gate", " ".join(MLX + ["--with", "py3langid", "python",
+                                                         "bench_pairs_probe.py", "--adapters",
+                                                         "../runs/gemma3-270m-v17"])],
+                        "S", cwd=PROJECT / "train")
+        if code != 0:
+            raise RuntimeError(f"pick_checkpoint exited {code}")
+        winner = next((ln for ln in out.splitlines() if ln.startswith("winner:")), "winner: ?")
+        picked.write_text(winner[len("winner:"):].strip())
     code, out = run(MLX + ["--with", "py3langid", "python", "bench_pairs_probe.py",
                            "--adapters", "../runs/gemma3-270m-v17"], "S", cwd=PROJECT / "train")
     gates = [ln for ln in out.splitlines() if ln.startswith(("GATE1:", "GATE3:", "VERDICT:"))]

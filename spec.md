@@ -197,12 +197,17 @@ measurement rather than a hope:
 
 ## Pipeline roles
 
-- generator: Qwen3.6-35B (:8017), its card's non-thinking preset, strict
-  literalness in the prompt; the dense 27B measured the same acceptance
-  at five times the cost and is kept only as an optional second source,
-  in its own phase;
-- judge: Gemma-4-31B (:8020), never the generator, blind accept/reject
-  per example against the rules above;
+- generator: Qwen3.8-27B (:8021), its card's instruct (non-thinking)
+  preset. Until 2026-08-23 this was Qwen3.6-35B (:8017), with the 27B as
+  an optional second source; the 35B has been removed from the machine;
+- judge: the same Qwen3.8-27B, decoding greedily (temperature 0, seeded),
+  blind accept/reject per example against the rules above. Until
+  2026-08-25 this was Gemma-4-31B (:8020), chosen so the judge was never
+  the generator; that model has been removed and the rule no longer
+  holds. What protects the verdict now is the greedy decode (same
+  verdict every run) and, in the newer seats, a deterministic gate in
+  front of the model (`undecidable()` for dates) so it only decides what
+  the rules cannot;
 - geometric filter: the SDG embedder — every line must sit closer to its
   own message than to a fixed jury of 512 other messages, so a line
   copied from the prompt's worked examples or drifted onto another topic
@@ -310,3 +315,4 @@ a model and publishing a result.
 | the judge stays | 32-37% of raw examples are wrong even with the strict prompt, and wrongly in the ways that matter: synonyms, dropped constraints, invented splits |
 | strict literalness in the generator prompt | acceptance 63% -> 68%, and Fidelity stops being the first rejection reason |
 | phases, never concurrent — with the shared model stack running | two 17 GB models plus the judge alongside the always-on stack exhaust the machine: llama-server answers 500 with a compute error. With the shared stack stopped, the 35B generator and the 31B judge measured stable side by side, which is what the overnight pipeline runs |
+| one model for both roles (2026-08-25) | the 35B and the 31B were removed from the machine; generator and judge are both the 27B on :8021, the judge greedy. The "never the generator" rule is history, not configuration; the rows above are the measurements that shaped the pipeline, not the current stack |

@@ -24,6 +24,7 @@ reward can carry. Train and dev none-messages are disjoint.
         uv run python ~/progetti/semantic-repair-270m/train/build_dev_and_none.py
 """
 
+import argparse
 import json
 import math
 import random
@@ -62,6 +63,16 @@ def parse_surface(prompt: str) -> tuple[str, str] | None:
 
 
 def main() -> None:
+    # Which rendering the silence comes from. Named rather than fixed: the
+    # none-tasks are the messages whose SFT target is the sentinel, so they
+    # have to come from the SAME rendering the SFT trains on. A path frozen
+    # here would keep teaching silence from a dataset nobody trains on.
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rendered", default="train/data_all")
+    ap.add_argument("--out-dev", default="data/dev_tasks.jsonl")
+    ap.add_argument("--out-train", default="data/grpo_train_v2.jsonl")
+    args = ap.parse_args()
+
     rng = random.Random(7)
     graphs = json.loads(
         (PROJECT / "data" / "reward_graphs.json").read_text(encoding="utf-8"))
@@ -83,7 +94,7 @@ def main() -> None:
     # 2. Silence: messages whose SFT target was the sentinel.
     none_messages = []
     seen = set()
-    for line in (PROJECT / "train" / "data_all" / "train.jsonl").read_text(
+    for line in (PROJECT / args.rendered / "train.jsonl").read_text(
             encoding="utf-8").splitlines():
         row = json.loads(line)
         if row["completion"].strip().upper() != "NO_REQUEST":
@@ -137,7 +148,7 @@ def main() -> None:
 
     dev_all = dev_tasks + dev_none
     rng.shuffle(dev_all)
-    (PROJECT / "data" / "dev_tasks.jsonl").write_text(
+    (PROJECT / args.out_dev).write_text(
         "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in dev_all),
         encoding="utf-8")
 
@@ -152,7 +163,7 @@ def main() -> None:
              "content": json.dumps({"graph": t["graph"], "gold": []})},
         ]}, ensure_ascii=False))
     rng.shuffle(train_rows)
-    (PROJECT / "data" / "grpo_train_v2.jsonl").write_text(
+    (PROJECT / args.out_train).write_text(
         "\n".join(train_rows) + "\n", encoding="utf-8")
 
     print(f"banco di sviluppo: {len(dev_all)} ({len(dev_none)} silenzio) | "

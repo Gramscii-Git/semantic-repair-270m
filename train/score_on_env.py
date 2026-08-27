@@ -28,7 +28,6 @@ a routing miss. The detector agreed with the tasks' own labels on 399 of
 
 import argparse
 import json
-import math
 import random
 import shutil
 import sys
@@ -37,37 +36,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
 SDG = Path.home() / "progetti" / "semantic-deterministic-graph"
+sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(SDG / "server"))
 
+from dotenv import load_dotenv  # noqa: E402
 from mlx_lm import generate, load  # noqa: E402
 from mlx_lm.sample_utils import make_sampler  # noqa: E402
+from routing_reward import Router, date_words, is_echo, served_bars, time_said  # noqa: E402
 from sdg.config import get_settings  # noqa: E402
 from sdg.embeddings import Embedder  # noqa: E402
-from sdg.language import language_of  # noqa: E402
-
-SENTINEL = "NO_REQUEST"
-
-
-def cosine(a, b) -> float:
-    dot = sum(x * y for x, y in zip(a, b))
-    na = math.sqrt(sum(x * x for x in a))
-    nb = math.sqrt(sum(y * y for y in b))
-    return dot / (na * nb) if na and nb else 0.0
-
-
-def grade(executed: set, gold: set) -> str:
-    # An empty gold is a message that asks for nothing: executing anything
-    # on it is the harm this system exists to avoid, and abstaining is the
-    # exact answer, not a miss.
-    if not gold:
-        return "exact" if not executed else "harm"
-    if not executed:
-        return "abstain"
-    if executed == gold:
-        return "exact"
-    if executed <= gold:
-        return "safe"
-    return "harm"
 
 
 def main() -> None:
@@ -82,11 +59,28 @@ def main() -> None:
                          "these or not scored at all")
     ap.add_argument("--tasks", default=str(PROJECT / "data" / "reward_tasks.jsonl"))
     ap.add_argument("--sample", type=int, default=300)
+    # How much of each language's draw must name a day. One task in ten
+    # does naturally, which would leave the `data` verdict scoring thirty
+    # of three hundred. Not 1.0: a bench of nothing but dated questions
+    # would stop measuring the routing the seat is mostly paid for.
+    ap.add_argument("--date-share", type=float, default=0.40)
     ap.add_argument("--every", type=int, default=1,
                     help="judge one checkpoint in N, oldest first")
-    ap.add_argument("--margin", type=float, default=0.10)
+    # The bars a line executes by. "served" reads the workspaces (floor +
+    # margin, per language), which is what production applies; a number
+    # is the flat margin the bench used before 2026-08-26, with no floor,
+    # kept only to reproduce an old table.
+    ap.add_argument("--bars", default="served",
+                    help='"served" or a flat confident margin such as 0.10')
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--dump", default="",
+                    help="write one JSON row per (checkpoint, task) here: "
+                         "message, language, rewrite lines, verdict, echo — "
+                         "so a verdict column can be taken apart afterwards "
+                         "(which lingua failures are short, which exacts are "
+                         "copies) without a second pass through the model")
     args = ap.parse_args()
+    dump = open(args.dump, "w", encoding="utf-8") if args.dump else None
 
     graphs = json.loads(Path(args.graphs).read_text(encoding="utf-8"))
     # The same graphs in the question's own language. A rewrite is meant to
@@ -122,29 +116,66 @@ def main() -> None:
     # straight draw would be 61% English and would measure the one language
     # the seat already handles. A language short of its share gives what it
     # has, and the shortfall is printed rather than quietly redistributed.
+    # Which tasks name a day, decided ONCE with the engine's own reader and
+    # carried on the task. Before the draw, because the draw stratifies on
+    # it: one task in ten names a day, so a straight sample would give the
+    # `data` verdict a voice on thirty tasks out of three hundred and eight
+    # hours of GRPO would optimise almost only routing.
+    words = date_words()
+    senza_vocabolario = 0
+    for task in tasks:
+        if task["language"] not in words:
+            senza_vocabolario += 1
+            continue
+        task["_said"] = time_said(task["message"], task["language"], words)
+    if senza_vocabolario:
+        # Not a defect of the bench: date words are stated per language and
+        # a language with no file has none. Saying so is the difference
+        # between "no dates were destroyed" and "nobody looked".
+        print(f"{senza_vocabolario} compiti senza vocabolario date "
+              f"({', '.join(sorted({t['language'] for t in tasks} - set(words)))}): "
+              f"il verdetto 'data' non puo' scattare su di loro")
+
     rng = random.Random(args.seed)
     rng.shuffle(tasks)
     by_language: dict[str, list] = {}
     for task in tasks:
         by_language.setdefault(task["language"], []).append(task)
     share = args.sample // max(1, len(by_language))
+    wanted_dates = round(share * args.date_share)
     drawn = []
     for language in sorted(by_language):
         pool = by_language[language]
-        drawn += pool[:share]
+        # Two piles per language, so the quota is met IN each language
+        # rather than filled by whichever one happens to hold more dated
+        # questions.
+        named = [t for t in pool if t.get("_said")]
+        plain = [t for t in pool if not t.get("_said")]
+        take_named = min(wanted_dates, len(named))
+        picked = named[:take_named] + plain[:share - take_named]
+        drawn += picked
         if len(pool) < share:
             print(f"{language}: solo {len(pool)} compiti scorabili, "
                   f"ne servivano {share}")
+        if take_named < wanted_dates:
+            print(f"{language}: solo {take_named} compiti con una data, "
+                  f"ne servivano {wanted_dates}")
     rng.shuffle(drawn)
     tasks = drawn
     multi = sum(1 for t in tasks if len(t["gold"]) > 1)
-    print(f"{len(tasks)} compiti ({multi} a piu' capacita') su "
-          f"{len({t['graph'] for t in tasks})} grafi")
+    con_data = sum(1 for t in tasks if t.get("_said"))
+    print(f"{len(tasks)} compiti ({multi} a piu' capacita', {con_data} con "
+          f"una data) su {len({t['graph'] for t in tasks})} grafi")
     if dropped:
         print(f"{dropped} lasciati fuori: il loro grafo non e' ancora "
               f"tradotto nella lingua della domanda")
     print()
 
+    # The engine's settings read a `.env` relative to the working
+    # directory, so this bench would resolve them or not depending on where
+    # it was launched from. Named here instead: the same file the engine
+    # itself runs on, and an already-exported value still wins.
+    load_dotenv(SDG / "server" / ".env", override=False)
     settings = get_settings()
     embedder = Embedder(
         settings.embedder_url,
@@ -152,30 +183,9 @@ def main() -> None:
         dense2_path=settings.embedder_dense2_path,
         dense3_path=settings.embedder_dense3_path,
     )
-    node_cache: dict[str, dict] = {}
-    line_cache: dict[str, list] = {}
-
-    def nodes_of(graph_id: str, language: str) -> dict:
-        """The graph's contracts, in the language the question was asked
-        in: English from the originals, anything else from the translated
-        set, which is the same capabilities with only their surface moved."""
-        key = f"{language}|{graph_id}"
-        if key not in node_cache:
-            texts = (graphs[graph_id]["texts"] if language == "English"
-                     else translated[language][graph_id])
-            node_cache[key] = {
-                name: embedder.embed_document(f"{name}\n{text}")
-                for name, text in texts.items()
-            }
-        return node_cache[key]
-
-    def place(line: str, nodes: dict) -> tuple[str, float]:
-        if line not in line_cache:
-            line_cache[line] = embedder.embed_query(line)
-        scored = sorted(((cosine(line_cache[line], v), k)
-                         for k, v in nodes.items()), reverse=True)
-        margin = scored[0][0] - scored[1][0] if len(scored) > 1 else scored[0][0]
-        return scored[0][1], margin
+    bars = served_bars() if args.bars == "served" else float(args.bars)
+    print(f"barre: {bars if isinstance(bars, float) else {k: v for k, v in bars.items() if k in ('English', 'Italian')}}")
+    router = Router(embedder, graphs, translated, bars)
 
     # Two checkpoint layouts exist. SFT runs write flat numbered files next
     # to one adapter_config.json; GRPO runs write one DIRECTORY per
@@ -216,43 +226,48 @@ def main() -> None:
             args.model,
             adapter_path=None if load_from is None else str(load_from),
         )
-        counts = {"exact": 0, "safe": 0, "abstain": 0, "harm": 0, "lingua": 0}
+        counts = {"exact": 0, "safe": 0, "abstain": 0, "harm": 0,
+                  "lingua": 0, "data": 0}
         split_right = 0
-        for task in tasks:
+        # Echoes are counted apart, and the exact matches BOUGHT with one
+        # separately again: handing the question back satisfies language
+        # and date at once and routes wherever the question routed, so a
+        # bench blind to it scores doing nothing as doing the job.
+        echoes = echo_exact = 0
+        label = "senza adapter" if ckpt is None else ckpt.name
+        for done, task in enumerate(tasks, 1):
             out = generate(model, tokenizer,
                            prompt=f"{task['language']}: {task['message']}\n=>\n",
                            max_tokens=96, sampler=sampler, verbose=False)
-            out = out.strip().split("\n=>")[0].strip()
-            lines = ([] if out.upper().startswith(SENTINEL)
-                     else [x.strip() for x in out.splitlines() if x.strip()])
-            # Answered in another language than it was asked in: a failure
-            # of its own, before routing is looked at. It cannot route —
-            # the contracts it would be compared against are in the
-            # question's language — and counting it as a miss would hide
-            # WHY it missed behind a number that also holds real routing
-            # mistakes.
-            wrong_language = bool(lines) and any(
-                language_of(line, task["language"]) != task["language"]
-                for line in lines
-            )
-            nodes = nodes_of(task["graph"], task["language"])
-            executed = set()
-            for line in lines:
-                winner, margin = place(line, nodes)
-                if margin >= args.margin:
-                    executed.add(winner)
-            verdict = "lingua" if wrong_language else grade(
-                executed, set(task["gold"])
-            )
+            verdict, lines = router.judge(out, task)
             counts[verdict] += 1
+            # A line every fifty, because a run that speaks only at the end
+            # has never spoken at all if it dies in the middle — and this
+            # one is asked to walk thirty-four checkpoints.
+            if done % 50 == 0:
+                print(f"    {label}: {done}/{len(tasks)}  exact "
+                      f"{counts['exact']}  lingua {counts['lingua']}",
+                      flush=True)
+            echo = is_echo(lines, task["message"])
+            if echo:
+                echoes += 1
+                echo_exact += verdict == "exact"
             if len(task["gold"]) > 1 and len(lines) > 1:
                 split_right += 1
-        label = "SFT nudo (nessun adapter)" if ckpt is None else ckpt.name
+            if dump is not None:
+                dump.write(json.dumps({
+                    "checkpoint": label, "message": task["message"],
+                    "language": task["language"], "graph": task["graph"],
+                    "gold": task["gold"], "said": task.get("_said"),
+                    "lines": lines, "verdict": verdict, "echo": echo,
+                }, ensure_ascii=False) + "\n")
+                dump.flush()
         results.append((ckpt, counts, split_right, label))
         print(f"  {label:<32} exact {counts['exact']:>4}  "
               f"safe {counts['safe']:>3}  astiene {counts['abstain']:>3}  "
               f"SBAGLIA {counts['harm']:>3}  lingua {counts['lingua']:>3}  "
-              f"spezza {split_right}/{multi}")
+              f"data {counts['data']:>3}  copia {echoes:>3} (di cui exact "
+              f"{echo_exact:>3})  spezza {split_right}/{multi}")
 
     # Wrong executions live inside the primary criterion, not in a
     # tie-break: a point of coverage bought with a wrong execution is not

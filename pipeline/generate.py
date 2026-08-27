@@ -20,8 +20,7 @@ from models import GENERATOR, GENERATOR_ALT, chat
 
 ROOT = Path(__file__).resolve().parents[1]
 
-LANGUAGES = {"it": "Italian", "en": "English", "fr": "French",
-             "de": "German", "es": "Spanish"}
+from languages import LANGUAGES  # noqa: F401  (re-exported for the pipeline)
 
 # Quotas per language, from spec.md. minimal_pair counts pairs, so it is
 # drawn twice as often as its number suggests.

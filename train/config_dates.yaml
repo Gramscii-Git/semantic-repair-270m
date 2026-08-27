@@ -1,0 +1,35 @@
+# Fine-tuning of the base google/gemma-3-270m for the DATES seat: the
+# model that NAMES which time a question carries (last_month, date,
+# ambiguous, none) while sdg/dates.py owns every computation. Same
+# prepared base as the repair seat (train/prepare_model.py — identity
+# chat template, self-tested), trained from the base and never on top of
+# any repair checkpoint: different contract, different model.
+model: "train/model"
+train: true
+
+# "full" in mlx-lm unfreezes transformer blocks only — num_layers: -1
+# makes that all 18 (the default, 16, would silently freeze the two
+# blocks that read the prompt first).
+fine_tune_type: full
+num_layers: -1
+
+# Built by train/build_dates.py from stability-judged rows only. A
+# partial build carries a PARTIAL marker and NO iters.txt, so the step
+# below has nothing to read and cannot start by accident.
+data: "train/data_dates"
+
+mask_prompt: true
+
+batch_size: 8
+# REPLACE WITH THE NUMBER IN train/data_dates/iters.txt BEFORE THE RUN
+# (iters = 2 * (train_rows // batch_size) — floor per epoch, because
+# mlx-lm drops the remainder batch). Zero on purpose: a config nobody
+# updated must fail loudly, never train a guessed number of epochs.
+iters: 0
+learning_rate: 1e-5
+max_seq_length: 512
+steps_per_report: 25
+steps_per_eval: 200
+save_every: 200
+adapter_path: "runs/gemma3-270m-dates-v1"
+seed: 42

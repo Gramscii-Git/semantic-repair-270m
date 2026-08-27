@@ -3,3 +3,5 @@ __pycache__/
 runs/
 train/model/
 train/data*/
+
+train/model-v*/
