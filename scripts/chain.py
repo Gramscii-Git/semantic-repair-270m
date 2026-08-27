@@ -49,7 +49,8 @@ FIRES_REP = re.compile(r"rep (\d+): labelled (\d+): exact (\d+)\s+safe (\d+)\s+"
                        r"abstain (\d+)\s+harm (\d+)\s+\| none: abstain (\d+)\s+harm (\d+)")
 FIRES_DETERMINISTIC = re.compile(r"^deterministic across reps: True")
 BENCH_ROW = re.compile(r"^\s+(\S.*?)\s+exact\s+(\d+)\s+safe\s+(\d+)\s+astiene\s+(\d+)\s+"
-                       r"SBAGLIA\s+(\d+)\s+lingua\s+(\d+)")
+                       r"SBAGLIA\s+(\d+)\s+lingua\s+(\d+)\s+data\s+(\d+)\s+"
+                       r"copia\s+\d+\s+\(di cui exact\s+\d+\)\s+multi\s+(\d+)/(\d+)")
 
 
 # --- state, logging, report -------------------------------------------------
@@ -638,21 +639,27 @@ def phase_G(state: dict) -> str:
         if m:
             rows[m.group(1).strip()] = {"exact": int(m.group(2)), "safe": int(m.group(3)),
                                         "abstain": int(m.group(4)), "harm": int(m.group(5)),
-                                        "lingua": int(m.group(6))}
+                                        "lingua": int(m.group(6)), "data": int(m.group(7)),
+                                        "multi": int(m.group(8)), "multi_total": int(m.group(9))}
     base = rows.get("senza adapter")
     if not base:
         raise RuntimeError("bench printed no 'senza adapter' row")
-    # The rule of PREREGISTRAZIONE-grpo-v15.md: highest exact among the
-    # checkpoints whose lingua and harm are no higher than the base and
-    # whose exact is strictly higher; tie on fewer abstentions.
+    # The rule of PREREGISTRAZIONE-grpo-v18.md, which amends the v15 one:
+    # highest exact among the checkpoints whose lingua and harm are no
+    # higher than the base, whose exact is strictly higher, and which do
+    # not lose ground on the compound questions; tie on more of those
+    # answered whole, then on fewer abstentions.
     eligible = {k: v for k, v in rows.items() if k != "senza adapter"
                 and v["lingua"] <= base["lingua"] and v["harm"] <= base["harm"]
-                and v["exact"] > base["exact"]}
+                and v["exact"] > base["exact"] and v["multi"] >= base["multi"]}
     if not eligible:
         return (f"no GRPO stride passes the rule (base exact {base['exact']} lingua "
-                f"{base['lingua']} harm {base['harm']}); SFT v17 stays")
-    name, best = max(eligible.items(), key=lambda kv: (kv[1]["exact"], -kv[1]["abstain"]))
-    return f"candidate {name}: exact {best['exact']} lingua {best['lingua']} harm {best['harm']}"
+                f"{base['lingua']} harm {base['harm']} multi {base['multi']}/"
+                f"{base['multi_total']}); SFT v17 stays")
+    name, best = max(eligible.items(),
+                     key=lambda kv: (kv[1]["exact"], kv[1]["multi"], -kv[1]["abstain"]))
+    return (f"candidate {name}: exact {best['exact']} multi {best['multi']}/"
+            f"{best['multi_total']} lingua {best['lingua']} harm {best['harm']}")
 
 
 PHASES = [("T", phase_T), ("B", phase_B), ("C", phase_C), ("Cprime", phase_Cprime),

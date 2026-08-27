@@ -228,7 +228,11 @@ def main() -> None:
         )
         counts = {"exact": 0, "safe": 0, "abstain": 0, "harm": 0,
                   "lingua": 0, "data": 0}
-        split_right = 0
+        # Multi-capability questions answered WHOLE. Counting split
+        # attempts instead would pay a checkpoint for breaking a question
+        # into two lines that both miss: the split is only worth something
+        # when every capability the question asks for is reached.
+        exact_multi = 0
         # Echoes are counted apart, and the exact matches BOUGHT with one
         # separately again: handing the question back satisfies language
         # and date at once and routes wherever the question routed, so a
@@ -252,8 +256,8 @@ def main() -> None:
             if echo:
                 echoes += 1
                 echo_exact += verdict == "exact"
-            if len(task["gold"]) > 1 and len(lines) > 1:
-                split_right += 1
+            if len(task["gold"]) > 1 and verdict == "exact":
+                exact_multi += 1
             if dump is not None:
                 dump.write(json.dumps({
                     "checkpoint": label, "message": task["message"],
@@ -262,12 +266,12 @@ def main() -> None:
                     "lines": lines, "verdict": verdict, "echo": echo,
                 }, ensure_ascii=False) + "\n")
                 dump.flush()
-        results.append((ckpt, counts, split_right, label))
+        results.append((ckpt, counts, exact_multi, label))
         print(f"  {label:<32} exact {counts['exact']:>4}  "
               f"safe {counts['safe']:>3}  astiene {counts['abstain']:>3}  "
               f"SBAGLIA {counts['harm']:>3}  lingua {counts['lingua']:>3}  "
               f"data {counts['data']:>3}  copia {echoes:>3} (di cui exact "
-              f"{echo_exact:>3})  spezza {split_right}/{multi}")
+              f"{echo_exact:>3})  multi {exact_multi}/{multi}")
 
     # Wrong executions live inside the primary criterion, not in a
     # tie-break: a point of coverage bought with a wrong execution is not
@@ -275,10 +279,17 @@ def main() -> None:
     # answer in the wrong language is subtracted for the same reason: it
     # is unusable where it lands, so counting it as merely absent would
     # let a checkpoint win by translating instead of by rewriting.
-    winner, best, _, won_by = max(results, key=lambda r: (
-        r[1]["exact"] + r[1]["safe"] - r[1]["harm"] - r[1]["lingua"],
+    # A multi-capability question answered whole counts twice: once as an
+    # exact, once for the split it needed. Two thirds of this bench asks
+    # for one capability, so without that second point a checkpoint can
+    # climb by getting easy questions right and never learn to break a
+    # compound one apart. The extra point cannot be bought by splitting
+    # blindly, because a line that lands outside the goal is harm.
+    winner, best, best_multi, won_by = max(results, key=lambda r: (
+        r[1]["exact"] + r[2] + r[1]["safe"] - r[1]["harm"] - r[1]["lingua"],
         -r[1]["harm"]))
     print(f"\nvincitore: {won_by}: exact {best['exact']}, "
+          f"multi {best_multi}/{multi}, "
           f"safe {best['safe']}, sbagliate {best['harm']}, "
           f"lingua sbagliata {best['lingua']}")
     if winner is None:
