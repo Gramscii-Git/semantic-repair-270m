@@ -22,6 +22,7 @@ fault under the smaller one.
 """
 
 import math
+import re
 import sys
 import unicodedata
 from datetime import date
@@ -168,16 +169,30 @@ def served_bars() -> dict[str, dict[str, float]]:
     exactly as the engine reads them (declared in workspace.md, the
     deployment's as fallback). One source: the bench, the sampler and
     the GRPO config all judge a line by these, or they disagree with
-    production about what executes."""
+    production about what executes.
+
+    Read from the front matter of `workspace.md` and not by loading the
+    workspace, because loading it also resolves every node, tool and graph:
+    a bench measuring the seat then dies when a plugin's capability is
+    half-installed, which happened, and the two facts have nothing to do
+    with each other. The deployment's numbers stand in for a workspace that
+    declares none, exactly as the engine does."""
     from sdg.config import get_settings
-    from sdg.graph import bars as graph_bars
-    from sdg.registry import load_workspace
     deployment = get_settings().bars()
     out = {}
     for language, code in WORKSPACE_OF.items():
-        b = graph_bars(load_workspace(SDG / "workspace" / code), deployment)
-        out[language] = {"confident_margin": float(b.confident),
-                         "confident_floor": float(b.floor)}
+        text = (SDG / "workspace" / code / "workspace.md").read_text(encoding="utf-8")
+        declared = {}
+        for key in ("confident_margin", "confident_floor"):
+            found = re.search(rf"^{key}:\s*([0-9.]+)", text, flags=re.M)
+            if found:
+                declared[key] = float(found.group(1))
+        out[language] = {
+            "confident_margin": declared.get("confident_margin",
+                                             float(deployment.confident)),
+            "confident_floor": declared.get("confident_floor",
+                                            float(deployment.floor)),
+        }
     return out
 
 
