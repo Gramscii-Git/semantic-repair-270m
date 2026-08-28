@@ -44,6 +44,7 @@ sys.path.insert(0, str(HERE))
 from build_v15 import (  # noqa: E402
     as_training, harvest, language_of, sources,
 )
+from routing_reward import date_words, flattened, time_said  # noqa: E402
 
 
 # Real targets are terse: measured over 68,273 harvested requests, the
@@ -165,6 +166,29 @@ def main() -> None:
                    if r["message"].strip().lower() not in benched]
     excluded = before - len(usable) - len(abstentions)
 
+    # Rows whose message names a day the target throws away. One in five of
+    # every date-bearing row does this, and it has been one in five in all
+    # four mixes ever built (21%, 23%, 20%, 22%), so the seat has never
+    # once been taught dates cleanly. It shows: dates lost at the bench go
+    # 102, 104, 109 over the last three rounds while everything else
+    # improves, and v15 with a third of the clean examples is still the
+    # best of them at 70. More examples was the obvious answer and it was
+    # measured wrong: v18 saw three times v15's clean rows and lost more.
+    # What was never tried is removing the counter-examples.
+    #
+    # Read with the engine's own reader, so a phrase this workspace cannot
+    # resolve is not a date here either. Abstentions are left alone: their
+    # target names no request, so it carries no day and cannot drop one.
+    words = date_words()
+    kept, date_noise = [], Counter()
+    for r in usable:
+        said = time_said(r["message"], r["language"], words)
+        if said and flattened(said) not in flattened(r["target"]):
+            date_noise[r["language"]] += 1
+            continue
+        kept.append(r)
+    usable = kept
+
     # A partial recovery builds a mix that over-teaches silence — at 40
     # of 45,546 recovered the abstention share is 32.5%, next door to the
     # 37% that made round one over-abstain — and a LANGUAGE-SKEWED one is
@@ -220,6 +244,8 @@ def main() -> None:
           f"{len(dropped)} dropped)  abstentions {len(abstentions)} "
           f"({100 * len(abstentions) / len(mix):.1f}% of the mix)  "
           f"bench questions excluded {excluded}  poisoned targets {poison}")
+    print(f"date-losing rows removed {sum(date_noise.values())} "
+          f"({', '.join(f'{lg} {n}' for lg, n in sorted(date_noise.items())) or 'none'})")
     print(f"{'language':10} {'real':>7} {'none':>6} {'ratio':>7} {'recovered':>12}")
     for lg in sorted(set(real) | set(none)):
         rec = (f"{matched_by[lg]}/{dropped_by[lg]}"
