@@ -8,8 +8,16 @@
 set -u
 cd "$(dirname "$0")/.."
 PROJECT=$PWD
-LOG=logs/night_v18.log
-MLX="uv run --with mlx-lm==0.31.3"
+# Absolute, because half this script runs from train/ and a relative path
+# would send the phase titles to train/logs/ while the commands beside them
+# still wrote here: the log then reads as if the run had stalled at the
+# last title it managed to print.
+LOG=$PROJECT/logs/night_v18.log
+# An array, not a string: zsh does not word-split an unquoted parameter, so
+# a string here is looked up as one command name and nothing runs. Unquoted
+# `$MLX` expands to its words; quoted `"$MLX"`, as the --gate line needs,
+# joins them back with spaces.
+MLX=(uv run --with mlx-lm==0.31.3)
 SCRATCH=/private/tmp/claude-501/-Users-robertomarras-progetti/b1eb8966-b5c0-472f-b71a-046bf0f02385/scratchpad
 
 say() { print -r -- "[$(date +%H:%M:%S)] $*" >> $LOG }
@@ -45,8 +53,8 @@ cd train
 $MLX python pick_checkpoint.py --adapters ../runs/gemma3-270m-v18 \
   --test data_v18/test.jsonl --limit 250 --stride 8 --finalists 3 \
   --gate "$MLX --with py3langid python bench_pairs_probe.py --adapters ../runs/gemma3-270m-v18" \
-  >> ../$LOG 2>&1 || die "pick_checkpoint fallito"
-$MLX --with py3langid python bench_pairs_probe.py --adapters ../runs/gemma3-270m-v18 >> ../$LOG 2>&1
+  >> $LOG 2>&1 || die "pick_checkpoint fallito"
+$MLX --with py3langid python bench_pairs_probe.py --adapters ../runs/gemma3-270m-v18 >> $LOG 2>&1
 say "cancelli 1/3 riportati sopra"
 
 say "== banco dell'instradamento: nudo, v15, v17, v18 sugli stessi 900 compiti =="
@@ -59,7 +67,7 @@ cp ../runs/gemma3-270m-v18/adapters.safetensors $SCRATCH/quattro/v18/
 $MLX --with py3langid --with python-dotenv --with pydantic --with pydantic-settings \
   --with pyyaml --with httpx --with numpy python score_on_env.py \
   --adapters $SCRATCH/quattro --sample 900 --bars served \
-  --dump $SCRATCH/dump_quattro.jsonl >> ../$LOG 2>&1 || die "banco fallito"
+  --dump $SCRATCH/dump_quattro.jsonl >> $LOG 2>&1 || die "banco fallito"
 cd ..
 say "== FINITO: tabella nel registro, e le sonde qui sotto =="
 $MLX python $SCRATCH/sonda2.py "v18" train/model $SCRATCH/quattro/v18 >> $LOG 2>&1

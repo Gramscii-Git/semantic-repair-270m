@@ -34,19 +34,40 @@ THINKING = {
     "repetition_penalty": 1.0,
 }
 
+# Gemma 4 E4B, its own card and nothing borrowed. Three values is all the
+# card gives: no min_p, no penalty of either kind, and the same numbers
+# whether thinking is on or off, which is why nothing here switches it.
+# Checked 2026-08-28 against google/gemma-4-E4B-it and the unsloth QAT GGUF
+# page we actually serve; both say "temperature=1.0, top_p=0.95, top_k=64".
+# Sending Qwen's instruct set here instead would hand this model a
+# temperature of 0.7 and a presence penalty of 1.5 it never asked for.
+GEMMA_E4B = {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 64,
+}
 
-def body(prompt: str, seed: int, max_tokens: int) -> dict:
-    """One request, with the card's instruct sampling and thinking off.
+SETS = {"qwen-instruct": INSTRUCT, "qwen-thinking": THINKING,
+        "gemma-e4b": GEMMA_E4B}
+
+
+def body(prompt: str, seed: int, max_tokens: int,
+         sampling: str = "qwen-instruct") -> dict:
+    """One request, with the named model's own card and thinking off.
 
     `chat_template_kwargs` is flat and never inside `extra_body`:
     llama-server reads it at the top level and silently drops anything
     nested, and thinking left on spends the whole budget before the answer
-    starts."""
-    return {
+    starts. It is sent only to Qwen, whose template reads that key; Gemma
+    controls thinking with a token instead, so the key would be a flag
+    nothing takes."""
+    request = {
         "model": "m",
         "messages": [{"role": "user", "content": prompt}],
         "seed": seed,
         "max_tokens": max_tokens,
-        **INSTRUCT,
-        "chat_template_kwargs": {"enable_thinking": False},
+        **SETS[sampling],
     }
+    if sampling.startswith("qwen"):
+        request["chat_template_kwargs"] = {"enable_thinking": False}
+    return request

@@ -17,8 +17,9 @@ Vary how the requests are strung together across the batch: in one breath with "
 Rules for every request line:
 
 - one line per capability, in the same order as the list above;
-- reuse the message's own words. Translate nothing: message and requests are both in {output_language};
-- never write the capability's name, and never quote its description. The name is a label the system uses, not something a person says. A line that repeats the label teaches the model to copy a word instead of to read a request;
+- the message is how a person talks; the request line is how the system names the thing. Write the line in the plain vocabulary of that capability, close to what it does, so that reading the line alone tells you which of the capabilities above it is about. This is the whole job of the model being trained: to move a person's words toward the thing the system can do;
+- never write the capability's bare name as the line. The name is an identifier with underscores, not language. Use the words its description is about, in {output_language};
+- translate nothing: message and requests are both in {output_language};
 - keep every constraint the request carries: a day, a time, a name, a number, a place. Dropping one is an error;
 - add no concept, entity, date or amount the message does not carry;
 - short and bare: no "the user wants", no "please", no trailing period.

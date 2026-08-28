@@ -42,7 +42,7 @@ import httpx
 
 from generate import parse
 from languages import LANGUAGES
-from sampling import body
+from sampling import SETS, body
 
 ROOT = Path(__file__).resolve().parents[1]
 SDG = Path.home() / "progetti" / "semantic-deterministic-graph"
@@ -136,12 +136,25 @@ def main() -> None:
     ap.add_argument("--out-grpo", default="data/grpo_train_graphs.jsonl")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--seed", type=int, default=0)
+    # Which server writes the messages. The gate is the same whoever wrote
+    # them, so pointing this at a smaller model and comparing kept rows per
+    # batch answers "is the big one worth it" with a number instead of an
+    # opinion. Same --seed and --target draw the same plan, so two runs are
+    # comparable job by job.
+    ap.add_argument("--url", default=URL)
+    ap.add_argument("--generator", default="qwen3.8-27b",
+                    help="what to record as the writer of these rows")
+    # The card belongs to the model, never to the job: a set is chosen by
+    # name here so pointing --url elsewhere without moving this is a visible
+    # mistake rather than a silent one.
+    ap.add_argument("--sampling", default="qwen-instruct",
+                    choices=sorted(SETS))
     args = ap.parse_args()
 
     from dotenv import load_dotenv
     load_dotenv(SDG / "server" / ".env", override=False)
-    from routing_reward import (Router, date_words, executes, served_bars,
-                                time_said)
+    from routing_reward import (Router, date_words, executes, flattened,
+                                served_bars, time_said)
     from sdg.config import get_settings
     from sdg.embeddings import Embedder
 
@@ -190,8 +203,11 @@ def main() -> None:
 
     lock = Lock()
     written = kept = seen_batches = 0
+    # `ridotte` is not a drop: it counts kept rows whose gold came out
+    # smaller than the batch asked for, which is how honest this file is.
     dropped = {"irraggiungibile": 0, "formato": 0, "instrada": 0,
-               "banco": 0, "doppia": 0}
+               "banco": 0, "doppia": 0, "ridotte": 0,
+               "data_persa": 0}
     seen: set[str] = set()
     started = time.perf_counter()
     client = httpx.Client()
@@ -220,7 +236,7 @@ def main() -> None:
             forbidden=", ".join(sorted(set(texts) - set(names))) or "none",
         )
         try:
-            reply = client.post(URL, json=body(prompt, index, MAX_TOKENS),
+            reply = client.post(args.url, json=body(prompt, index, MAX_TOKENS, args.sampling),
                                 timeout=None)
             reply.raise_for_status()
             said = reply.json()["choices"][0]["message"]["content"] or ""
@@ -230,7 +246,7 @@ def main() -> None:
             return
 
         rows = [r for r in parse(said) if len(r["requests"]) == count]
-        gold = sorted(names)
+        intended = sorted(names)
         for row in rows:
             message = row["message"].strip()
             flat = message.lower()
@@ -243,28 +259,49 @@ def main() -> None:
                     continue
                 seen.add(flat)
             task = {"graph": key, "language": language,
-                    "message": message, "gold": gold}
-            # The gate. Not "does it look right": does the served router,
-            # on the served bars, execute exactly these capabilities and no
-            # others. Anything short of equality is a row that would teach
-            # the reward to punish a correct line.
+                    "message": message, "gold": intended}
+            # The gate. The gold is not what the batch asked for, it is what
+            # the served router on the served bars PROVES it reaches. A
+            # capability the lines cannot reach is dropped from the gold
+            # rather than dropping the whole row: an unreachable gold makes
+            # the reward pay -1.0 to a model that writes the right line.
+            # What is never allowed is a line landing OUTSIDE the intended
+            # set, because then the message asks for something the gold
+            # denies. Two capabilities is the floor: this file exists to
+            # teach compound questions.
             try:
                 executed = router.executed(row["requests"], task)
             except KeyError:
                 executed = set()
-            if executed != set(gold):
+            if not executed <= set(intended) or len(executed) < 2:
                 with lock:
                     dropped["instrada"] += 1
                 continue
+            gold = sorted(executed)
+            if len(gold) < len(intended):
+                with lock:
+                    dropped["ridotte"] += 1
+            # The date is stamped only when a request line actually carries
+            # it. Stamping it because the MESSAGE names a day, while the
+            # target lines drop it, writes a row that contradicts itself:
+            # the reward reads `said`, finds no line carrying it, and
+            # returns the `data` failure to a model that reproduced our
+            # target exactly. Teaching a target and punishing it in the
+            # same row is worse than teaching nothing about dates here.
             said_when = time_said(message, language, words)
+            if said_when and not any(flattened(said_when) in flattened(line)
+                                     for line in row["requests"]):
+                said_when = ""
+                with lock:
+                    dropped["data_persa"] += 1
             spec = {"graph": key, "gold": gold, "language": language}
             if said_when:
                 spec["said"] = said_when
             with lock:
                 sink.write(json.dumps(
-                    row | {"lang": code, "family": f"graph{count}",
+                    row | {"lang": code, "family": f"graph{len(gold)}",
                            "graph": key, "gold": gold,
-                           "generator": "qwen3.8-27b", "index": index},
+                           "generator": args.generator, "index": index},
                     ensure_ascii=False) + "\n")
                 sink_grpo.write(json.dumps({"messages": [
                     {"role": "system", "content": ""},
