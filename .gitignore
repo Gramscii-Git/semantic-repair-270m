@@ -5,3 +5,6 @@ train/model/
 train/data*/
 
 train/model-v*/
+
+# Model weights live on Hugging Face, never in git.
+*.safetensors
