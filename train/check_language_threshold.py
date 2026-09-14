@@ -11,8 +11,7 @@ the reward (`rewards.routing`) judges the joined lines and skips anything
 under `--guard` characters. Where the two disagree, training was paid
 for what the bench then punishes.
 
-The verdict is pre-registered in PLAN-CHAIN.md and printed here as a
-line the orchestrator reads:
+The verdict is printed as one line:
 
     THRESHOLD: HOLE   — at least --share of lingua failures fall under
                         the guard: correction A (the reward reads language

@@ -152,8 +152,7 @@ def main() -> None:
     # The GRPO round's held-out bench (dev_tasks) leaves the mix for the
     # same reason: measured 2026-08-26, 276 of its questions sat in the
     # v17 train, which would grade the GRPO's starting point on questions
-    # it had memorised. The chain checks the two are disjoint before any
-    # round three (PLAN-CHAIN.md, H1).
+    # it had memorised.
     dev_path = Path(args.data) / "dev_tasks_v13.jsonl"
     if dev_path.exists():
         benched |= {json.loads(line)["message"].strip().lower()
