@@ -1,0 +1,8 @@
+{
+  "note": "Three Italian multi-intent probes, pre-registered 2026-08-25. The served grpo-best drops 'la lista clienti' on all three and answers in English; sft-v15 answers 3/3 in Italian and ignores the trap. A v17 candidate must: emit one line per request (3), keep the temporal phrase on the news line only, emit NO line for the trailing comment, and answer in Italian. Excluded from every training mix by build_v17.",
+  "it": [
+    "come va il meteo e dammi anche la lista clienti, e dimmi le ultime news in italia",
+    "come va il meteo e dammi anche la lista clienti, e dimmi le ultime news in italia nell'ultima settimana",
+    "come va il meteo e dammi anche la lista clienti, e dimmi le ultime news in italia nell'ultima settimana, piove cosi tanto"
+  ]
+}

@@ -1,0 +1,21 @@
+{"message": "Can you find the flight schedule for my trip to Rome on 02/11/2026?", "form": "date", "lang": "en", "family": "absolute", "generator": "qwen3.8-27b"}
+{"message": "What was the high temperature in London on 26-11-2?", "form": "date", "lang": "en", "family": "absolute", "generator": "qwen3.8-27b"}
+{"message": "Le train part-il dans deux jours ou après-demain ?", "form": "day_after_tomorrow", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "Tu m'as envoyé la facture de l'électricité hier ou avant-hier ?", "form": "day_before_yesterday", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "Le médicament que le médecin m'a prescrit expire quand ?", "form": "last_month", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "Quelle est la météo prévue pour la fin de la semaine dernière ?", "form": "last_week", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "Quand est-ce qu'on a eu cette réunion avec le client, c'était la semaine dernière ?", "form": "last_weekday", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "Tu te souviens du nom de l'hôtel où on a dormi l'an dernier ?", "form": "last_year", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "Please list all invoices due during the period of novembre 2025.", "form": "month_of_year", "lang": "en", "family": "absolute", "generator": "qwen3.8-27b"}
+{"message": "When does the new season of the series premiere in nov 2026?", "form": "month_of_year", "lang": "en", "family": "absolute", "generator": "qwen3.8-27b"}
+{"message": "Wie lautet die Postleitzahl für Berlin-Mitte?", "form": "none", "lang": "de", "family": "nothing", "generator": "qwen3.8-27b"}
+{"message": "What were the results listed on the first page of the report?", "form": "none", "lang": "en", "family": "trap", "generator": "qwen3.8-27b"}
+{"message": "Can you give me a summary of the market trends from dal 2 al 9 novembre?", "form": "range", "lang": "en", "family": "absolute", "generator": "qwen3.8-27b"}
+{"message": "J'ai reçu le relevé bancaire du début de ce mois-ci ?", "form": "this_month", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "Je dois signer ce contrat d'assurance dans la journée, c'est possible ce matin ?", "form": "this_morning", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "On a vu les résultats du match de foot cette semaine ?", "form": "this_week", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "Quel est le cours du bitcoin prévu pour demain ?", "form": "tomorrow", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "As-tu déjà réservé notre table pour ce soir ?", "form": "tonight", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "J'ai besoin du rapport financier de il y a trois semaines.", "form": "weeks_ago", "lang": "fr", "family": "relative", "generator": "qwen3.8-27b"}
+{"message": "What were the major political events that occurred in 1998?", "form": "year", "lang": "en", "family": "absolute", "generator": "qwen3.8-27b"}
+{"message": "I am looking for historical data on oil prices throughout the year 2024.", "form": "year", "lang": "en", "family": "absolute", "generator": "qwen3.8-27b"}

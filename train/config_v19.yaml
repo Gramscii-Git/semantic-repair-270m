@@ -1,0 +1,57 @@
+# Fine-tuning of the base google/gemma-3-270m, served from the unsloth
+# mirror because Google's own repo is manually gated and a release nobody
+# can reproduce without an approval is not a release.
+#
+# Base, not instruct, and the same for every candidate: past a thousand
+# training rows the instruct layer is overwritten anyway, its chat habits
+# pull against a fifteen-token prompt, and a base model carries no
+# template to fight.
+#
+# The model path is LOCAL: train/prepare_model.py downloads the weights
+# and injects the identity chat template (BOS + prompt + completion +
+# EOS, nothing else) that keeps the trained surface byte-identical to
+# the served one. Run it before any training; it self-tests or fails.
+#
+# FROM THE BASE, never on top of the GRPO'd adapter: training the new SFT
+# over round one's policy would pull it back toward the one this round
+# exists to leave.
+model: "train/model"
+train: true
+
+# "full" in mlx-lm unfreezes transformer blocks only — num_layers: -1
+# makes that all 18 (the default, 16, would silently freeze the two
+# blocks that read the prompt first). The tied embedding table (~168M of
+# 268M params) stays frozen either way: that is an mlx-lm limit of
+# fine_tune_type full, stated here so the release does not overclaim.
+fine_tune_type: full
+num_layers: -1
+
+# v17 recovers the 45,546 rows the language filter drops (real
+# non-English question, English target) by translating the targets, so
+# every language lands near the English ratio of requests to abstentions
+# while EVERY abstention stays — the equalisation v16 bought by breaking
+# no-harm arrives here by addition. Built by train/build_v17.py, which
+# refuses a partial recovery and excludes both sides of the parallel
+# pairs bench from the mix (57/60 of its English questions would land in
+# train otherwise, turning the acceptance gate into a memory test).
+data: "train/data_v19"
+
+# The completion is what the model is graded on; the prompt is context it
+# must not be rewarded for echoing. A loss of exactly zero on the first
+# run means this masked everything, not that training succeeded.
+mask_prompt: true
+
+batch_size: 8
+# REPLACE WITH THE NUMBER IN train/data_v17/iters.txt BEFORE THE RUN:
+# iters = 2 * (train_rows // batch_size) — floor per epoch, because
+# mlx-lm drops the remainder batch (two epochs; one to three is the
+# window, past it overfitting starts). ~19,300 is the full-recovery
+# projection, not the built count.
+iters: 20704
+learning_rate: 1e-5
+max_seq_length: 512
+steps_per_report: 25
+steps_per_eval: 200
+save_every: 200
+adapter_path: "runs/gemma3-270m-v19"
+seed: 42

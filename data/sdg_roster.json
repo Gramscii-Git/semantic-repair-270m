@@ -1,0 +1,142 @@
+{
+ "it": {
+  "document-search": {
+   "title": "Ricerca nei documenti e nei passaggi",
+   "description": "Recupera le prove dai file caricati selezionati per rispondere alle domande sul loro contenuto e spiegare ciò che affermano, con il documento e la pagina originale o il momento della registrazione per le citazioni. La fase di risposta del grafo usa le prove recuperate per fornire spiegazioni nella lingua e nello stile richiesti.\n\nOgni risultato contiene un passaggio pertinente, una figura, una fotografia, una tabella, un grafico o una formula: il testo originale, la didascalia, i valori registrati, le formule di calcolo e la descrizione della figura. Le fonti comprendono contratti, relazioni, accordi, capitolati, manuali, referti, fogli di calcolo e registrazioni audio o video di riunioni, chiamate e interviste. Un argomento, un nome, una clausola, un valore, un'immagine o una frase pronunciata possono essere recuperati ovunque compaiano nelle fonti selezionate.\n\nLe spiegazioni rimangono fondate sui contenuti recuperati. Le fonti selezionate definiscono l'ambito di lettura."
+  },
+  "figure-list": {
+   "title": "Elenco delle immagini di un documento",
+   "description": "Una riga per ogni immagine dei documenti caricati, in ordine di pagina: la fotografia, la figura, il diagramma o il grafico, con il ritaglio della pagina da cui viene, la didascalia e il numero di pagina. L'elenco completo di ciò che un documento illustra, con il conteggio delle immagini."
+  },
+  "library-topics": {
+   "title": "Topic del workspace",
+   "description": "Una riga per ogni topic dichiarato dal lettore quando ha caricato le fonti: il nome del topic e il numero di documenti pronti archiviati sotto di esso. L'inventario completo dei progetti, delle aree e dei temi che il workspace copre."
+  },
+  "meeting-notes": {
+   "title": "Note e verbali delle riunioni",
+   "description": "Consegna i verbali delle riunioni scegliendoli per QUANDO si sono tenute: le note di un giorno, di una settimana, di un mese, dell'ultima riunione o di quella prima di una certa data. Restituisce il verbale intero di quelle date, con presenti, decisioni e punti rimasti aperti."
+  },
+  "presentations": {
+   "title": "Presentazioni e slide",
+   "description": "Un mazzo di slide da proiettare, una presentazione con le sue diapositive, scritto a partire da questa conversazione: i turni già scambiati qui dentro diventano i titoli e i punti elenco delle slide. Si dice quante slide servono e a chi verranno mostrate, e ogni slide esce con un titolo e pochi punti.\n\nOgni chat ha il suo mazzo, perché un mazzo è fatto di quello che è stato detto in quella chat."
+  },
+  "web-search": {
+   "title": "Ricerca sul web",
+   "description": "Cerca nel web aperto, fuori da questo spazio di lavoro, cosa è successo e cosa sta succedendo: le notizie di oggi, di ieri e degli ultimi giorni, cronaca, politica, economia, sport, attualità, in Italia e nel mondo; e con esse i fatti, i prezzi di oggi, gli orari, le uscite e tutto ciò che è cambiato dopo che i documenti archiviati sono stati scritti. Risponde con le pagine trovate e con ciò che dicono.\n\nQuando la domanda nomina un tempo (le ultime, oggi, questa settimana) cerca solo in quel tempo; quando non lo nomina, cerca la pagina migliore.\n\nSolo ciò che è pubblicato online adesso."
+  },
+  "spreadsheet-cells": {
+   "title": "Celle calcolate dei fogli di calcolo",
+   "description": "Una riga per ogni cella calcolata dei fogli di calcolo caricati: il foglio, la cella, la riga e la colonna che la nominano, la formula scritta dentro e il valore che ne esce. Il totale di una colonna, il margine di un prodotto, l'imposta su un imponibile, il saldo di un trimestre: quanto vale una cella che il foglio calcola, e come il foglio la calcola."
+  },
+  "compare-sources": {
+   "title": "Confronta le fonti",
+   "description": "Confronta fatti, definizioni, calcoli e affermazioni dei risultati originali selezionati in questa conversazione. Legge ogni fonte separatamente e poi spiega somiglianze, differenze e limiti supportati. Usa i risultati già recuperati da documenti, web o database."
+  },
+  "summarize-conversation": {
+   "title": "Riassumi la conversazione",
+   "description": "Riassumi o semplifica l’ultima risposta, parti indicate o l’intera conversazione. Seleziona l’ambito dalla memoria nativa e verifica i fatti sui risultati originali del grafo. Conserva limiti e riferimenti alle fonti."
+  },
+  "locate-place": {
+   "title": "Localizza un luogo",
+   "description": "Trova uno o più paesi, regioni, province o comuni tramite i nomi o i codici esplicitamente forniti nella richiesta, usando il catalogo dei confini geografici. Mostra le loro posizioni sulla mappa. Distingue i luoghi omonimi e chiede quale identità territoriale usare. La ricerca richiede un nome o codice esplicito per ciascun luogo."
+  },
+  "writer-article": {
+   "title": "Scrivere o adattare un testo in questa conversazione",
+   "description": "Scrive un articolo o un post, adatta un testo precedente a un altro formato o riscrive i paragrafi selezionati. Usa le evidenze originali del grafo per i testi fattuali, il materiale fornito dall’utente per la revisione o una richiesta esplicitamente narrativa per la scrittura creativa. Conserva conversazione, revisioni originali e citazioni. Le nuove informazioni arrivano dalle capacità documentali, web o database della conversazione prima della scrittura."
+  },
+  "moduli-library-reading": {
+   "title": "Campi proposti da una estrazione esistente in libreria",
+   "description": "Revisiona i campi proposti dalla estrazione nativa del PDF selezionato esplicitamente. Revisione originale, lingua, categoria e configurazione restano collegate; i campi richiedono revisione prima di essere archiviati."
+  },
+  "moduli-library-review": {
+   "title": "Conserva una revisione selezionata del modulo",
+   "description": "Conserva esattamente la bozza selezionata, la revisione della fonte e il contratto di lettura per la revisione."
+  },
+  "opendata-statistics": {
+   "title": "Statistiche ufficiali e spesa pubblica",
+   "description": "Statistiche ufficiali su un territorio: nascite, morti, popolazione,\nlavoro, redditi, prezzi, istruzione, sanità, incidenti, spesa pubblica.\nUna riga per misura, con valore, periodo e variazione."
+  },
+  "opendata-records": {
+   "title": "Registri pubblici, opere e progetti finanziati",
+   "description": "Opere pubbliche e progetti PNRR attraverso gli identificativi di fonte; enti pubblici e relative strutture organizzative IPA. Seleziona esplicitamente un dataset e la sua operazione nativa. I record conservano identificativi e date di fonte.\n\nRicerche, classifiche e schede degli operatori ANAC conservano conteggi di fonte e campioni pubblicati di aggiudicazioni. I risultati limitati sono espliciti; riferimenti dello snapshot e importi dichiarati mantengono il significato della fonte.\n\nI corpus integrati espongono operazioni separate per metadati e record completi. Seleziona esplicitamente il corpus; i record di indice conservano il significato della fonte, mentre le voci di solo catalogo o derivate restano metadati. L’acquisizione rifiuta un totale noto oltre il limite configurato prima di leggere altre pagine. La consultazione e la ricerca nel registro delle fonti restituiscono descrizioni e condizioni di riuso."
+  },
+  "opendata-catalog": {
+   "title": "Quali fonti esistono, chi le cura e con che licenza",
+   "description": "Quali banche dati esistono su un argomento e chi le pubblica. Una riga\nper archivio, con anni coperti, ultimo aggiornamento e licenza d'uso."
+  },
+  "opendata-territories": {
+   "title": "Codici e livelli dei territori",
+   "description": "Il codice di un luogo: come si scrive il suo nome e con quale sigla lo\nindica ogni banca dati. Una riga per luogo, col rango e cosa lo contiene."
+  }
+ },
+ "en": {
+  "document-search": {
+   "title": "Document Search & Passage Retrieval",
+   "description": "Retrieve evidence from the selected uploaded sources to answer questions about their content and explain what they state, with the original document and page or media time for citations. The graph's answer stage uses the retrieved evidence for explanations in the requested language and style.\n\nEach result contains a relevant passage, figure, photograph, table, chart or formula: its source text, caption, recorded values, calculation formulas and figure description. Sources include contracts, reports, agreements, specifications, manuals, findings, spreadsheets, and audio or video recordings of meetings, calls and interviews. A subject, name, clause, value, image or spoken sentence can be retrieved wherever it occurs in the selected sources.\n\nExplanations remain grounded in the retrieved content. Selected sources supply the reading scope."
+  },
+  "figure-list": {
+   "title": "Every image in a document",
+   "description": "One row for each image the uploaded documents hold, in page order: the photograph, figure, diagram or chart, with the crop of the page it comes from, its caption and its page number. The complete list of what a document illustrates, with the count of its images."
+  },
+  "library-topics": {
+   "title": "Workspace Topics",
+   "description": "One row for each topic the reader declared when uploading sources: the topic's name and the number of ready documents filed under it. The complete inventory of the projects, areas and themes the workspace covers."
+  },
+  "meeting-notes": {
+   "title": "Meeting Notes & Minutes",
+   "description": "Notes taken during meetings, filed by the date the meeting happened, covering what was discussed and decided on a given day, week or month, who attended, what was agreed, and what was left open. Ask for the notes of a date to read that day's minutes, or for a month to read every meeting in it."
+  },
+  "presentations": {
+   "title": "Presentations & Slide Decks",
+   "description": "A deck to present, a presentation with its slides, written from this conversation: the turns already exchanged in it become the titles and the bullet points of the slides. Say how many slides it should have and who it will be shown to, and each slide comes out with a title and a few points.\n\nEvery chat has its own deck, because a deck is made of what was said in that chat."
+  },
+  "web-search": {
+   "title": "Live Web Search",
+   "description": "Searches the open web, outside this workspace, for what happened and what is happening: today's, yesterday's and the last days' news, reporting, politics, economics, sport, current affairs, at home and abroad; and with them the facts, today's prices, opening times, releases and everything that changed after the stored documents were written. It answers with the pages found and what they say.\n\nWhen the question names a time (the latest, today, this week) it searches only that span; when it names none, it looks for the best page.\n\nOnly what is published online right now."
+  },
+  "spreadsheet-cells": {
+   "title": "Computed cells of the spreadsheets",
+   "description": "One row for every computed cell of the uploaded spreadsheets: the sheet, the cell, the row and column that name it, the formula written in it and the value it comes to. A column total, a product's margin, the tax on a taxable amount, a quarter's balance: what a cell the sheet computes is worth, and how the sheet computes it."
+  },
+  "compare-sources": {
+   "title": "Compare sources",
+   "description": "Compare facts, definitions, calculations and claims from the original results selected in this conversation. Read each source independently, then explain supported similarities, differences and limits. This capability consumes evidence already acquired by document, web or database readers."
+  },
+  "summarize-conversation": {
+   "title": "Summarize the conversation",
+   "description": "Summarize or simplify the latest answer, specified parts, or the entire conversation. Select the scope from native memory and check facts against their original graph results. Preserve limitations and source references."
+  },
+  "locate-place": {
+   "title": "Locate a place",
+   "description": "Find one or more countries, regions, provinces or municipalities by the names or codes explicitly supplied in the request, using the geographic boundary catalogue. Show their locations on a map. Distinguish places with the same name and ask which territorial identity to use. The lookup requires an explicit name or code for each place."
+  },
+  "writer-article": {
+   "title": "Write or adapt a piece in this conversation",
+   "description": "Write an article or a post, adapt an earlier piece into another format, or rewrite selected paragraphs. Use the original graph evidence for sourced factual writing, the user's supplied material for editing, or an explicitly fictional brief for creative writing. Preserve the conversation, original revisions and their citations. New evidence is acquired by the connected conversation's document, web or database capabilities before this writing operation."
+  },
+  "moduli-library-reading": {
+   "title": "Fields proposed from an existing library extraction",
+   "description": "Review fields proposed from the explicitly selected native PDF extraction. The original document revision, language, category and reading configuration remain attached; proposals require review before filing."
+  },
+  "moduli-library-review": {
+   "title": "Freeze a selected form draft for an explicit review",
+   "description": "Capture the exact selected form draft, source revision and reader contract for a caller to review."
+  },
+  "opendata-statistics": {
+   "title": "Official statistics and public spending",
+   "description": "Official statistics about a territory: births, deaths, population, work,\nincomes, prices, education, health, accidents, public spending. One row\nper figure, with value, period and change."
+  },
+  "opendata-records": {
+   "title": "Public registries, works and funded projects",
+   "description": "Public works and PNRR projects by their source identifiers; public entities and their organizational structures from IPA. Select one dataset and its native operation explicitly. Registry records keep source identifiers and dates.\n\nANAC operator searches, rankings and detail retain the source match counts and published-award samples. Limited results are identified explicitly; snapshot references and declared award amounts retain their source meaning.\n\nIntegrated corpora expose separate metadata and complete-record operations. Select the corpus explicitly; source-index records retain their source meaning, and catalogue-only or derived-only entries remain metadata. Acquisition refuses a known total above the configured budget before reading further pages. Source-registry browsing and search return source descriptions and reuse information."
+  },
+  "opendata-catalog": {
+   "title": "Which sources exist, who curates them and under what licence",
+   "description": "Which databases exist on a subject and who publishes them. One row per\narchive, with the years covered, the last update and the licence."
+  },
+  "opendata-territories": {
+   "title": "Territory codes and levels",
+   "description": "A place's code: how its name is spelled and which code each database\nidentifies it by. One row per place, with its rank and what contains it."
+  }
+ }
+}
