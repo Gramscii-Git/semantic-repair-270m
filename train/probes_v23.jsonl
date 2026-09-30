@@ -1,0 +1,110 @@
+{"family": "same", "language": "Italian", "question": "dammi la popolazione di Cagliari nel 2020 e quella di Sassari nel 2022", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["Cagliari", "2020", "Sassari", "2022"]}
+{"family": "same", "language": "Italian", "question": "quanti nati ci sono stati a Nuoro nel 2019? e quanti morti a Oristano nel 2021?", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["Nuoro", "2019", "Oristano", "2021"]}
+{"family": "same", "language": "Italian", "question": "mostrami dove sono Alghero e Olbia sulla mappa", "expect": ["locate-place"], "keep": ["Alghero", "Olbia"]}
+{"family": "same", "language": "Italian", "question": "cerca le ultime notizie su Django e poi quelle su FastAPI", "expect": ["web-search", "web-search"], "keep": ["Django", "FastAPI"]}
+{"family": "same", "language": "Italian", "question": "tasso di disoccupazione in Puglia e reddito medio in Calabria", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["Puglia", "Calabria"]}
+{"family": "same", "language": "Italian", "question": "cerca il meteo di domani a Torino e il prezzo del treno per Genova", "expect": ["web-search", "web-search"], "keep": ["Torino", "Genova"]}
+{"family": "same", "language": "Italian", "question": "dove si trova Tempio Pausania? e dove si trova Bosa?", "expect": ["locate-place", "locate-place"], "keep": ["Tempio Pausania", "Bosa"]}
+{"family": "same", "language": "Italian", "question": "mi servono i turisti in Toscana nel 2023 e le presenze negli hotel del Veneto nel 2022", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["Toscana", "2023", "Veneto", "2022"]}
+{"family": "same", "language": "Italian", "question": "fammi una presentazione sul bilancio e un'altra sul piano marketing", "expect": ["presentations", "presentations"], "keep": ["bilancio", "marketing"]}
+{"family": "same", "language": "Italian", "question": "cerca chi ha vinto il Giro d'Italia 2024 e chi ha vinto il Tour de France 2024", "expect": ["web-search", "web-search"], "keep": ["Giro d'Italia", "2024", "Tour de France"]}
+{"family": "same", "language": "English", "question": "show me the population of Milan in 2021 and of Turin in 2023", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["Milan", "2021", "Turin", "2023"]}
+{"family": "same", "language": "English", "question": "search for news about Rust 2.0 and about the new Python release", "expect": ["web-search", "web-search"], "keep": ["Rust", "Python"]}
+{"family": "same", "language": "English", "question": "where are Siena and Lucca?", "expect": ["locate-place"], "keep": ["Siena", "Lucca"]}
+{"family": "same", "language": "English", "question": "births in Sardinia in 2020 and deaths in Sicily in 2022", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["Sardinia", "2020", "Sicily", "2022"]}
+{"family": "same", "language": "English", "question": "look up tomorrow's weather in Rome and the train times to Naples", "expect": ["web-search", "web-search"], "keep": ["Rome", "Naples"]}
+{"family": "same", "language": "English", "question": "make one deck on sales and another on hiring", "expect": ["presentations", "presentations"], "keep": ["sales", "hiring"]}
+{"family": "same", "language": "English", "question": "find Cagliari on the map, and then find Iglesias too", "expect": ["locate-place", "locate-place"], "keep": ["Cagliari", "Iglesias"]}
+{"family": "same", "language": "English", "question": "unemployment in Lazio and average income in Umbria", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["Lazio", "Umbria"]}
+{"family": "same", "language": "English", "question": "search the price of an iPhone 16 and the price of a Pixel 9", "expect": ["web-search", "web-search"], "keep": ["iPhone 16", "Pixel 9"]}
+{"family": "same", "language": "Italian", "question": "quanti abitanti ha Bologna e quanti ne ha Modena", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["Bologna", "Modena"]}
+{"family": "correction", "language": "Italian", "question": "dammi i dati sulla natalità in Lombardia, anzi no, in Piemonte", "expect": ["opendata-statistics"], "keep": ["Piemonte"]}
+{"family": "correction", "language": "Italian", "question": "cerca le notizie su Vue, scusa volevo dire su Svelte", "expect": ["web-search"], "keep": ["Svelte"]}
+{"family": "correction", "language": "Italian", "question": "dov'è Nuoro? no aspetta, intendevo Oristano", "expect": ["locate-place"], "keep": ["Oristano"]}
+{"family": "correction", "language": "Italian", "question": "fammi le statistiche del 2019, anzi del 2021, sugli incendi in Sardegna", "expect": ["opendata-statistics"], "keep": ["2021", "Sardegna"]}
+{"family": "correction", "language": "Italian", "question": "crea una presentazione sul turismo, no meglio sull'agricoltura", "expect": ["presentations"], "keep": ["agricoltura"]}
+{"family": "correction", "language": "Italian", "question": "cerca il prezzo del volo per Parigi, ah no per Berlino", "expect": ["web-search"], "keep": ["Berlino"]}
+{"family": "correction", "language": "Italian", "question": "mostrami sulla mappa Assemini, cioè no, Elmas", "expect": ["locate-place"], "keep": ["Elmas"]}
+{"family": "correction", "language": "Italian", "question": "riassumi la conversazione, anzi no, cerca le novità di Kotlin", "expect": ["web-search"], "keep": ["Kotlin"]}
+{"family": "correction", "language": "Italian", "question": "popolazione di Pisa nel 2020, correggo: nel 2022", "expect": ["opendata-statistics"], "keep": ["Pisa", "2022"]}
+{"family": "correction", "language": "Italian", "question": "cerca notizie su Tesla, no scusa, su Rivian", "expect": ["web-search"], "keep": ["Rivian"]}
+{"family": "correction", "language": "Italian", "question": "disoccupazione giovanile in Campania, anzi in Basilicata", "expect": ["opendata-statistics"], "keep": ["Basilicata"]}
+{"family": "correction", "language": "Italian", "question": "trova Carbonia, no, trova Sant'Antioco", "expect": ["locate-place"], "keep": ["Sant'Antioco"]}
+{"family": "correction", "language": "English", "question": "births in Spain, sorry, I meant Portugal", "expect": ["opendata-statistics"], "keep": ["Portugal"]}
+{"family": "correction", "language": "English", "question": "search news about Go, no wait, about Zig", "expect": ["web-search"], "keep": ["Zig"]}
+{"family": "correction", "language": "English", "question": "where is Lyon? actually, I meant Grenoble", "expect": ["locate-place"], "keep": ["Grenoble"]}
+{"family": "correction", "language": "English", "question": "make slides on hiring, no, on onboarding", "expect": ["presentations"], "keep": ["onboarding"]}
+{"family": "correction", "language": "English", "question": "population of Vienna in 2018, correction: in 2020", "expect": ["opendata-statistics"], "keep": ["Vienna", "2020"]}
+{"family": "correction", "language": "English", "question": "find the price of a flight to Oslo, sorry, to Bergen", "expect": ["web-search"], "keep": ["Bergen"]}
+{"family": "correction", "language": "English", "question": "summarise this chat, no actually, look up the news on Deno", "expect": ["web-search"], "keep": ["Deno"]}
+{"family": "correction", "language": "English", "question": "unemployment in Greece, I mean Cyprus", "expect": ["opendata-statistics"], "keep": ["Cyprus"]}
+{"family": "reference", "language": "Italian", "question": "non ho capito, ripeti?", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "puoi ripetere l'ultima risposta?", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "rispiegamelo in modo più semplice", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "riassumi quello che hai appena detto", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "fammi un sunto dell'ultima risposta", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "ripetimi i punti principali", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "dillo in breve", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "semplifica la risposta di prima", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "scusa, me lo ripeti in due righe?", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "riassumi tutta la chat di oggi", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "rifammi il riepilogo", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "Italian", "question": "puoi sintetizzare quanto detto sopra?", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "English", "question": "sorry, can you repeat that?", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "English", "question": "say that again more simply", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "English", "question": "summarise your last answer", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "English", "question": "give me the gist of what you just said", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "English", "question": "recap the chat so far", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "English", "question": "shorten your previous reply", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "English", "question": "repeat the key points", "expect": ["summarize-conversation"], "keep": []}
+{"family": "reference", "language": "English", "question": "explain that again in two lines", "expect": ["summarize-conversation"], "keep": []}
+{"family": "dates", "language": "Italian", "question": "nati e morti a Cagliari nel 2021", "expect": ["opendata-statistics"], "keep": ["Cagliari", "2021"]}
+{"family": "dates", "language": "Italian", "question": "popolazione di Sassari nel 2019 e di Nuoro nel 2023", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["2019", "2023"]}
+{"family": "dates", "language": "Italian", "question": "cerca le notizie di ieri su Ferrari", "expect": ["web-search"], "keep": ["ieri", "Ferrari"]}
+{"family": "dates", "language": "Italian", "question": "cerca cosa è successo la settimana scorsa a Bruxelles", "expect": ["web-search"], "keep": ["settimana scorsa", "Bruxelles"]}
+{"family": "dates", "language": "Italian", "question": "turisti a Firenze a luglio 2023 e ad agosto 2023", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["luglio 2023", "agosto 2023"]}
+{"family": "dates", "language": "Italian", "question": "cerca il meteo di domani e di dopodomani a Bari", "expect": ["web-search"], "keep": ["domani", "dopodomani", "Bari"]}
+{"family": "dates", "language": "Italian", "question": "incidenti stradali in Sardegna tra il 2015 e il 2020", "expect": ["opendata-statistics"], "keep": ["2015", "2020", "Sardegna"]}
+{"family": "dates", "language": "Italian", "question": "cerca le notizie di oggi e di ieri sulla Juventus", "expect": ["web-search"], "keep": ["oggi", "ieri", "Juventus"]}
+{"family": "dates", "language": "Italian", "question": "disoccupazione in Liguria nel 2010 e nel 2020", "expect": ["opendata-statistics"], "keep": ["2010", "2020", "Liguria"]}
+{"family": "dates", "language": "Italian", "question": "cerca gli eventi di questo weekend a Milano", "expect": ["web-search"], "keep": ["weekend", "Milano"]}
+{"family": "dates", "language": "Italian", "question": "reddito medio a Trento prima del 2015", "expect": ["opendata-statistics"], "keep": ["2015", "Trento"]}
+{"family": "dates", "language": "Italian", "question": "cerca le notizie di lunedì scorso su Stellantis", "expect": ["web-search"], "keep": ["lunedì scorso", "Stellantis"]}
+{"family": "dates", "language": "English", "question": "births in Ireland in 2020 and in 2021", "expect": ["opendata-statistics"], "keep": ["2020", "2021", "Ireland"]}
+{"family": "dates", "language": "English", "question": "search yesterday's news on Airbus", "expect": ["web-search"], "keep": ["yesterday", "Airbus"]}
+{"family": "dates", "language": "English", "question": "population of Lisbon in 2015 and of Porto in 2022", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["2015", "2022"]}
+{"family": "dates", "language": "English", "question": "what happened last week in Brussels", "expect": ["web-search"], "keep": ["last week", "Brussels"]}
+{"family": "dates", "language": "English", "question": "unemployment in Malta between 2012 and 2018", "expect": ["opendata-statistics"], "keep": ["2012", "2018", "Malta"]}
+{"family": "dates", "language": "English", "question": "search the weather for tomorrow in Dublin", "expect": ["web-search"], "keep": ["tomorrow", "Dublin"]}
+{"family": "dates", "language": "English", "question": "tourist arrivals in Crete in June 2022 and June 2023", "expect": ["opendata-statistics", "opendata-statistics"], "keep": ["June 2022", "June 2023"]}
+{"family": "dates", "language": "English", "question": "look up this morning's news on Nvidia", "expect": ["web-search"], "keep": ["this morning", "Nvidia"]}
+{"family": "pair", "language": "Italian", "question": "ok grazie mille, gentilissimo", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "Italian", "question": "ok grazie, ora riassumi", "expect": ["summarize-conversation"], "keep": []}
+{"family": "pair", "language": "Italian", "question": "perfetto, chiaro", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "Italian", "question": "perfetto, ora cerca le novità di Rust", "expect": ["web-search"], "keep": ["Rust"]}
+{"family": "pair", "language": "Italian", "question": "va benissimo, a posto così", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "Italian", "question": "va bene, adesso dov'è Oristano?", "expect": ["locate-place"], "keep": ["Oristano"]}
+{"family": "pair", "language": "Italian", "question": "lascia perdere, fa niente", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "Italian", "question": "non importa, fammi le slide sul budget", "expect": ["presentations"], "keep": ["budget"]}
+{"family": "pair", "language": "Italian", "question": "capito", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "Italian", "question": "capito, e la popolazione di Olbia?", "expect": ["opendata-statistics"], "keep": ["Olbia"]}
+{"family": "pair", "language": "English", "question": "ok thanks", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "English", "question": "ok thanks, now summarise", "expect": ["summarize-conversation"], "keep": []}
+{"family": "pair", "language": "English", "question": "got it", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "English", "question": "got it, and where is Nuoro?", "expect": ["locate-place"], "keep": ["Nuoro"]}
+{"family": "pair", "language": "English", "question": "never mind then, all good", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "English", "question": "never mind, search the news on Mistral", "expect": ["web-search"], "keep": ["Mistral"]}
+{"family": "pair", "language": "English", "question": "nice one", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "English", "question": "cool, births in Wales in 2021?", "expect": ["opendata-statistics"], "keep": ["Wales", "2021"]}
+{"family": "pair", "language": "English", "question": "fine", "expect": "NO_REQUEST", "keep": []}
+{"family": "pair", "language": "English", "question": "fine, make a deck on pricing", "expect": ["presentations"], "keep": ["pricing"]}
+{"family": "unsupported", "language": "Italian", "question": "calcola la derivata di x al cubo meno due x", "expect": "UNSUPPORTED", "keep": ["derivata"]}
+{"family": "unsupported", "language": "Italian", "question": "traduci in tedesco la frase buongiorno a tutti", "expect": "UNSUPPORTED", "keep": ["tedesco"]}
+{"family": "unsupported", "language": "Italian", "question": "che ne pensi della mia idea di aprire una pizzeria?", "expect": "UNSUPPORTED", "keep": ["pizzeria"]}
+{"family": "unsupported", "language": "Italian", "question": "risolvi l'equazione 3x più 5 uguale 20", "expect": "UNSUPPORTED", "keep": ["3x", "20"]}
+{"family": "unsupported", "language": "Italian", "question": "scrivimi una poesia sul mare in rima", "expect": "UNSUPPORTED", "keep": ["poesia", "mare"]}
+{"family": "unsupported", "language": "Italian", "question": "quanto fa il 15 per cento di 2400?", "expect": "UNSUPPORTED", "keep": ["15", "2400"]}
+{"family": "unsupported", "language": "Italian", "question": "ordinami una pizza margherita per le 20", "expect": "UNSUPPORTED", "keep": ["margherita", "20"]}
+{"family": "unsupported", "language": "English", "question": "compute the net present value of 10000 at 8 percent over 5 years", "expect": "UNSUPPORTED", "keep": ["10000", "8", "5"]}
+{"family": "unsupported", "language": "English", "question": "translate good night into Spanish", "expect": "UNSUPPORTED", "keep": ["Spanish"]}
+{"family": "unsupported", "language": "English", "question": "book me a table for two at 8 pm", "expect": "UNSUPPORTED", "keep": ["two", "8"]}
