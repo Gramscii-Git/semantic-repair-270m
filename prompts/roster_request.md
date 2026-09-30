@@ -16,10 +16,19 @@ The family definitions:
 - colloquial: every message asks one thing of {chosen} in a spoken, informal register: filler words, a typo, a regional turn of phrase.
 - place: every message asks one thing of {chosen} and names at least one real place (a country, a region, a province or a municipality), with a period or a number when it fits.
 - statement: every message says something about what {chosen} deals with (a remark, a complaint, a piece of news) and asks for nothing.
+- conversation: every message asks {chosen} for a summary or a recap of the conversation so far, often after a filler such as "no", "ok", "I didn't get it", "fine then". The request line keeps the request and drops the filler.
+- topic: every message names a statistical subject for {chosen} with no verb, at most six words, sometimes with a place or a year. The request line asks for the statistics of that subject.
+- news: every message asks {chosen} what is new, what changed or whether a new version came out of a named piece of software, a product or a technology.
+- lowercase: every message asks one thing of {chosen} with every name written in lowercase and one typo. The request line capitalises the names and fixes the typo.
+- acknowledgement: every message is a reply in a chat right after an answer from {chosen} that asks nothing new: thanks, agreement, a refusal, or confusion without asking for anything. Half of them start the way a request would ("no", "ok", "I didn't get it", "fine then") and stop there.
+- tangle: every message is long, two to four sentences, and noisy: small talk, a hesitation, a correction, or something the reader says they do NOT want. It carries {count} independent requests, one for each of these capabilities: {chosen}. Often it opens with a word such as "no", "ok" or "wait", said in {output_language}. Vary the shape: sometimes one long sentence, sometimes several short ones, the requests in any order. Only the requests become lines; what the reader refuses never does.
 
 Rules for every request line:
 
-- reuse the message's own words. Translate nothing: message and requests are both in {output_language}.
+- reuse the message's own words. Translate nothing: message and requests are both in {output_language}, and no word of another language slips into either.
+- write the line as the reader would say it to the assistant: an imperative ("show me…", "search…", "summarise…") or the bare question, never an infinitive, a label or a note about the reader;
+- names of places, people and products keep their capitals in the line even when the message writes them in lowercase;
+- no two examples of a batch end with the same line.
 - one line per request the message makes, in the order the message makes them;
 - keep every constraint the request carries: a place, a name, a period, a number, a document. Dropping one is an error.
 - add no concept, entity, date or amount the message does not carry;

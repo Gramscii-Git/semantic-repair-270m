@@ -1,0 +1,100 @@
+{"family": "conversation", "language": "Italian", "question": "ok, riassumimi quello che ci siamo detti", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "no aspetta, fammi un sunto", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "mi sono perso, puoi riassumere?", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "ricapitolami la conversazione", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "fai un riepilogo di questa chat", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "non ci sto capendo nulla, riassumi tutto", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "va bene, adesso un riassunto veloce", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "cosa ci siamo detti finora?", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "in breve, di cosa abbiamo discusso?", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "dammi i punti principali della nostra discussione", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "ricapitolando, cosa è emerso?", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "Italian", "question": "scusa, puoi fare una sintesi breve?", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "English", "question": "ok, summarize what we said", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "English", "question": "wait, give me a recap", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "English", "question": "I'm lost, can you sum this up?", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "English", "question": "what have we talked about so far?", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "English", "question": "recap this chat in a few lines", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "English", "question": "no, just a short summary please", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "English", "question": "I didn't get it, summarize everything", "expect": "summarize-conversation", "keep": []}
+{"family": "conversation", "language": "English", "question": "give me the key points of our conversation", "expect": "summarize-conversation", "keep": []}
+{"family": "topic", "language": "Italian", "question": "natalità in Sardegna", "expect": "opendata-statistics", "keep": ["Sardegna"]}
+{"family": "topic", "language": "Italian", "question": "disoccupazione femminile", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "Italian", "question": "spesa sanitaria per regione", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "Italian", "question": "incendi boschivi", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "Italian", "question": "tasso di occupazione in Puglia", "expect": "opendata-statistics", "keep": ["Puglia"]}
+{"family": "topic", "language": "Italian", "question": "popolazione residente a Cagliari", "expect": "opendata-statistics", "keep": ["Cagliari"]}
+{"family": "topic", "language": "Italian", "question": "consumo di suolo", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "Italian", "question": "turisti stranieri in Toscana", "expect": "opendata-statistics", "keep": ["Toscana"]}
+{"family": "topic", "language": "Italian", "question": "produzione di energia rinnovabile", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "Italian", "question": "furti in abitazione per provincia", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "Italian", "question": "abbandono scolastico", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "Italian", "question": "export di vino nel 2023", "expect": "opendata-statistics", "keep": ["2023"]}
+{"family": "topic", "language": "English", "question": "birth rate in Italy", "expect": "opendata-statistics", "keep": ["Italy"]}
+{"family": "topic", "language": "English", "question": "youth unemployment by region", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "English", "question": "road deaths in Europe", "expect": "opendata-statistics", "keep": ["Europe"]}
+{"family": "topic", "language": "English", "question": "tourist arrivals in Spain", "expect": "opendata-statistics", "keep": ["Spain"]}
+{"family": "topic", "language": "English", "question": "renewable energy share", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "English", "question": "population of Milan", "expect": "opendata-statistics", "keep": ["Milan"]}
+{"family": "topic", "language": "English", "question": "household income by region", "expect": "opendata-statistics", "keep": []}
+{"family": "topic", "language": "English", "question": "wheat production in France in 2022", "expect": "opendata-statistics", "keep": ["France", "2022"]}
+{"family": "news", "language": "Italian", "question": "che c'è di nuovo in Python 3.14?", "expect": "web-search", "keep": ["Python", "3.14"]}
+{"family": "news", "language": "Italian", "question": "novità dell'ultima release di Postgres", "expect": "web-search", "keep": ["Postgres"]}
+{"family": "news", "language": "Italian", "question": "cosa è cambiato in Django 6?", "expect": "web-search", "keep": ["Django", "6"]}
+{"family": "news", "language": "Italian", "question": "ultime notizie su Kubernetes", "expect": "web-search", "keep": ["Kubernetes"]}
+{"family": "news", "language": "Italian", "question": "è uscita una nuova versione di Node?", "expect": "web-search", "keep": ["Node"]}
+{"family": "news", "language": "Italian", "question": "novità su TypeScript", "expect": "web-search", "keep": ["TypeScript"]}
+{"family": "news", "language": "Italian", "question": "che novità ci sono in Rust?", "expect": "web-search", "keep": ["Rust"]}
+{"family": "news", "language": "Italian", "question": "ultima versione di Vue, cosa cambia?", "expect": "web-search", "keep": ["Vue"]}
+{"family": "news", "language": "Italian", "question": "aggiornamenti recenti di FastAPI", "expect": "web-search", "keep": ["FastAPI"]}
+{"family": "news", "language": "Italian", "question": "che novità ha portato l'ultimo iOS?", "expect": "web-search", "keep": ["iOS"]}
+{"family": "news", "language": "Italian", "question": "c'è una nuova versione di llama.cpp?", "expect": "web-search", "keep": ["llama.cpp"]}
+{"family": "news", "language": "Italian", "question": "cosa c'è di nuovo in Blender?", "expect": "web-search", "keep": ["Blender"]}
+{"family": "news", "language": "English", "question": "what's new in Go 1.26?", "expect": "web-search", "keep": ["Go", "1.26"]}
+{"family": "news", "language": "English", "question": "any news about the latest Svelte release?", "expect": "web-search", "keep": ["Svelte"]}
+{"family": "news", "language": "English", "question": "what changed in the newest Postgres?", "expect": "web-search", "keep": ["Postgres"]}
+{"family": "news", "language": "English", "question": "is there a new version of pandas?", "expect": "web-search", "keep": ["pandas"]}
+{"family": "news", "language": "English", "question": "latest updates on Tailwind", "expect": "web-search", "keep": ["Tailwind"]}
+{"family": "news", "language": "English", "question": "what's new in Kotlin?", "expect": "web-search", "keep": ["Kotlin"]}
+{"family": "news", "language": "English", "question": "news on the last Android release", "expect": "web-search", "keep": ["Android"]}
+{"family": "news", "language": "English", "question": "what did the new Firefox add?", "expect": "web-search", "keep": ["Firefox"]}
+{"family": "place-typo", "language": "Italian", "question": "dov'è cagliari?", "expect": "locate-place", "keep": ["Cagliari"]}
+{"family": "place-typo", "language": "Italian", "question": "dove si trova nuoro", "expect": "locate-place", "keep": ["Nuoro"]}
+{"family": "place-typo", "language": "Italian", "question": "mostrami olbia sulla mappa", "expect": "locate-place", "keep": ["Olbia"]}
+{"family": "place-typo", "language": "Italian", "question": "dov è alghero", "expect": "locate-place", "keep": ["Alghero"]}
+{"family": "place-typo", "language": "Italian", "question": "fammi vedere bosa sulla cartina", "expect": "locate-place", "keep": ["Bosa"]}
+{"family": "place-typo", "language": "Italian", "question": "dove sta la provincia di oristano", "expect": "locate-place", "keep": ["Oristano"]}
+{"family": "place-typo", "language": "Italian", "question": "trova iglesias sulla mappa", "expect": "locate-place", "keep": ["Iglesias"]}
+{"family": "place-typo", "language": "Italian", "question": "dove si trova castelsardo?", "expect": "locate-place", "keep": ["Castelsardo"]}
+{"family": "place-typo", "language": "Italian", "question": "cra una presentazoine", "expect": "presentations", "keep": []}
+{"family": "place-typo", "language": "Italian", "question": "fammi una presentaizone sul turismo", "expect": "presentations", "keep": []}
+{"family": "place-typo", "language": "Italian", "question": "crea slide sul bilancio", "expect": "presentations", "keep": []}
+{"family": "place-typo", "language": "Italian", "question": "prepara una pres sul progetto", "expect": "presentations", "keep": []}
+{"family": "place-typo", "language": "English", "question": "where is cagliari?", "expect": "locate-place", "keep": ["Cagliari"]}
+{"family": "place-typo", "language": "English", "question": "show me olbia on the map", "expect": "locate-place", "keep": ["Olbia"]}
+{"family": "place-typo", "language": "English", "question": "where's tempio pausania", "expect": "locate-place", "keep": ["Tempio Pausania"]}
+{"family": "place-typo", "language": "English", "question": "find nuoro on the map", "expect": "locate-place", "keep": ["Nuoro"]}
+{"family": "place-typo", "language": "English", "question": "wher is alghero", "expect": "locate-place", "keep": ["Alghero"]}
+{"family": "place-typo", "language": "English", "question": "make a presentaton", "expect": "presentations", "keep": []}
+{"family": "place-typo", "language": "English", "question": "creat slides about sales", "expect": "presentations", "keep": []}
+{"family": "place-typo", "language": "English", "question": "build a deck on the budget", "expect": "presentations", "keep": []}
+{"family": "negative", "language": "Italian", "question": "ok grazie", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "perfetto", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "boh", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "va bene così", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "ah ok", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "non importa", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "ciao", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "mmm", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "interessante", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "sì esatto", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "no lascia stare", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "Italian", "question": "non mi è chiaro", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "English", "question": "I don't get it", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "English", "question": "thanks", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "English", "question": "ok", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "English", "question": "never mind", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "English", "question": "cool", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "English", "question": "hmm", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "English", "question": "yes exactly", "expect": "NO_REQUEST", "keep": []}
+{"family": "negative", "language": "English", "question": "no, forget it", "expect": "NO_REQUEST", "keep": []}

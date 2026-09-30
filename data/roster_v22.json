@@ -1,0 +1,72 @@
+{
+ "en": {
+  "moduli-library-reading": {
+   "title": "Fields of a library form recreated from its pages",
+   "description": "Review the fields of the explicitly selected library PDF, recreated from its pages: each field where a line, a row of dots, a box or a PDF widget gives it a place, labelled by the text before it. The original document revision, language, category and reading configuration remain attached; fields require review before filing."
+  },
+  "moduli-library-review": {
+   "title": "Freeze a selected form draft for an explicit review",
+   "description": "Capture the exact selected form draft, source revision and reader contract for a caller to review."
+  },
+  "opendata-catalog": {
+   "title": "Which sources exist, who curates them and under what licence",
+   "description": "Which databases exist on a subject and who publishes them. One row per archive, with the years covered, the last update and the licence."
+  },
+  "opendata-records": {
+   "title": "Public registries, works and funded projects",
+   "description": "Public works and PNRR projects by their source identifiers; public entities and their organizational structures from IPA. Select one dataset and its native operation explicitly. Registry records keep source identifiers and dates."
+  },
+  "opendata-statistics": {
+   "title": "Official statistics and public spending",
+   "description": "Official statistics about a territory: births, deaths, population, work, incomes, prices, education, health, accidents, public spending. One row per figure, with value, period and change."
+  },
+  "opendata-territories": {
+   "title": "Territory codes and levels",
+   "description": "A place's code: how its name is spelled and which code each database identifies it by. One row per place, with its rank and what contains it."
+  },
+  "writer-article": {
+   "title": "Write or adapt a piece in this conversation",
+   "description": "Write an article or a post, adapt an earlier piece into another format, or rewrite selected paragraphs. Use the original graph evidence for sourced factual writing, the user's supplied material for editing, or an explicitly fictional brief for creative writing. Preserve the conversation, original revisions and their citations. New evidence is acquired by the connected conversation's document, web or database capabilities before this writing operation."
+  },
+  "compare-sources": {
+   "title": "Compare sources",
+   "description": "Compare facts, definitions, calculations and claims from the original results selected in this conversation. Read each source independently, then explain supported similarities, differences and limits. This capability consumes evidence already acquired by document, web or database readers."
+  },
+  "document-search": {
+   "title": "Document Search & Passage Retrieval",
+   "description": "Retrieve evidence from the selected uploaded sources to answer questions about their content and explain what they state, with the original document and page or media time for citations. The graph's answer stage uses the retrieved evidence for explanations in the requested language and style."
+  },
+  "figure-list": {
+   "title": "Every image in a document",
+   "description": "One row for each image the uploaded documents hold, in page order: the photograph, figure, diagram or chart, with the crop of the page it comes from, its caption and its page number. The complete list of what a document illustrates, with the count of its images."
+  },
+  "library-topics": {
+   "title": "Workspace Topics",
+   "description": "One row for each topic the reader declared when uploading sources: the topic's name and the number of ready documents filed under it. The complete inventory of the projects, areas and themes the workspace covers."
+  },
+  "locate-place": {
+   "title": "Locate a place",
+   "description": "Find one or more countries, regions, provinces or municipalities by the names or codes explicitly supplied in the request, using the geographic boundary catalogue. Show their locations on a map. Distinguish places with the same name and ask which territorial identity to use. The lookup requires an explicit name or code for each place."
+  },
+  "meeting-notes": {
+   "title": "Meeting Notes & Minutes",
+   "description": "Notes taken during meetings, filed by the date the meeting happened, covering what was discussed and decided on a given day, week or month, who attended, what was agreed, and what was left open. Ask for the notes of a date to read that day's minutes, or for a month to read every meeting in it."
+  },
+  "presentations": {
+   "title": "Presentations & Slide Decks",
+   "description": "A deck to present, a presentation with its slides, written from this conversation: the turns already exchanged in it become the titles and the bullet points of the slides. Say how many slides it should have and who it will be shown to, and each slide comes out with a title and a few points."
+  },
+  "spreadsheet-cells": {
+   "title": "Computed cells of the spreadsheets",
+   "description": "One row for every computed cell of the uploaded spreadsheets: the sheet, the cell, the row and column that name it, the formula written in it and the value it comes to. A column total, a product's margin, the tax on a taxable amount, a quarter's balance: what a cell the sheet computes is worth, and how the sheet computes it."
+  },
+  "summarize-conversation": {
+   "title": "Summarize the conversation",
+   "description": "Summarize or simplify the latest answer, specified parts, or the entire conversation. Select the scope from native memory and check facts against their original graph results. Preserve limitations and source references."
+  },
+  "web-search": {
+   "title": "Live Web Search",
+   "description": "Searches the open web, outside this workspace, for what happened and what is happening: today's, yesterday's and the last days' news, reporting, politics, economics, sport, current affairs, at home and abroad; and with them the facts, today's prices, opening times, releases and everything that changed after the stored documents were written. It answers with the pages found and what they say."
+  }
+ }
+}

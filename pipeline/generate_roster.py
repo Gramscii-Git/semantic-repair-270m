@@ -3,7 +3,7 @@
 run keeps what it had.
 
     python pipeline/generate_roster.py --roster roster.json --model-url http://127.0.0.1:PORT \
-        [--batches-per-cell 1] [--out data/raw_roster.jsonl]
+        [--batches-per-cell 1] [--out data/raw_roster.jsonl] [--families a,b] [--languages it,en]
 
 `roster.json` maps each workspace language to its routable capabilities,
 {"en": {"<id>": {"title": ..., "description": ...}}}; the English contracts
@@ -25,6 +25,17 @@ from languages import LANGUAGES
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = ("compound", "trap", "terse", "colloquial", "place", "statement")
+# v22's families, each bound to the capabilities its gap was measured on;
+# an acknowledgement asks nothing, like a statement.
+TARGETED = {
+    "conversation": ["summarize-conversation"],
+    "topic": ["opendata-statistics"],
+    "news": ["web-search"],
+    "lowercase": ["locate-place", "presentations"],
+    "acknowledgement": ["summarize-conversation", "opendata-statistics", "web-search"],
+    "tangle": ["summarize-conversation", "opendata-statistics", "web-search", "locate-place"],
+}
+SILENT = {"statement", "acknowledgement"}
 BATCH = 10
 # A batch of ten three-line examples measures under 1,500 tokens; reasoning
 # is off, so nothing else shares the budget.
@@ -68,7 +79,7 @@ def parse(text: str, contracts: dict, family: str, asked: list[str]) -> list[dic
         requests = [part.strip() for part in raw_requests.split("|") if part.strip()]
         capabilities = [part.strip() for part in raw_capabilities.split("|") if part.strip()]
         silent = [part.upper() for part in requests] == ["NONE"] and [part.upper() for part in capabilities] == ["NONE"]
-        if family == "statement":
+        if family in SILENT:
             if silent:
                 out.append({"message": message, "requests": [], "capabilities": []})
             continue
@@ -80,17 +91,21 @@ def parse(text: str, contracts: dict, family: str, asked: list[str]) -> list[dic
     return out
 
 
-def plan(roster: list[str], batches_per_cell: int) -> list[tuple[str, str, list[str], str]]:
+def plan(roster: list[str], batches_per_cell: int, families: list[str],
+         languages: list[str]) -> list[tuple[str, str, list[str], str]]:
     """Every (family, language) cell over every capability, shuffled: a
-    compound batch draws two or three capabilities, a trap batch a lure."""
+    compound batch draws two or three capabilities, a trap batch a lure,
+    a targeted family only its own capabilities."""
     cells = []
-    for language in LANGUAGES:
-        for family in FAMILIES:
-            for capability in roster:
+    for language in languages:
+        for family in families:
+            for capability in TARGETED.get(family, roster):
                 for _ in range(batches_per_cell):
                     others = [item for item in roster if item != capability]
+                    if family == "tangle":
+                        others = [item for item in TARGETED["tangle"] + ["presentations"] if item != capability]
                     chosen = ([capability, *random.sample(others, random.choice((1, 2)))]
-                              if family == "compound" else [capability])
+                              if family in ("compound", "tangle") else [capability])
                     lure = random.choice(others) if family == "trap" else ""
                     cells.append((family, language, chosen, lure))
     random.shuffle(cells)
@@ -104,6 +119,8 @@ def main() -> None:
     ap.add_argument("--batches-per-cell", type=int, default=1)
     ap.add_argument("--out", default="data/raw_roster.jsonl")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--families", default=",".join(FAMILIES))
+    ap.add_argument("--languages", default=",".join(LANGUAGES))
     args = ap.parse_args()
 
     random.seed(args.seed)
@@ -119,7 +136,7 @@ def main() -> None:
     written = 0
     started = time.perf_counter()
     with out_path.open("a", encoding="utf-8") as sink, httpx.Client(base_url=args.model_url, timeout=1800) as client:
-        for index, (family, language, chosen, lure) in enumerate(plan(roster, args.batches_per_cell)):
+        for index, (family, language, chosen, lure) in enumerate(plan(roster, args.batches_per_cell, args.families.split(","), args.languages.split(","))):
             cell = f"{args.seed}:{index}"
             if cell in done:
                 continue
