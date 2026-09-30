@@ -1,114 +1,159 @@
-# GRPO on v22: pay what the router executes, never an echo
+# GRPO on v22: pay the requests the Chat admits, whole and faithful
 
-Written 30 September 2026, before any reward code, data or run exists. Every phase runs on Opus 5.5:
-run `/model` and pick Opus at the start of each phase. Nothing here starts by itself; every run is
-launched and watched explicitly.
+Written 30 September 2026, before any reward code, data split or run exists. Every phase runs on
+Opus 5.5: run `/model` and pick Opus at the start of each phase. Nothing here starts by itself; every
+run is launched and watched explicitly.
 
-## Why, and what it may and may not fix
+## What it is for, and what it cannot certify
 
 v22 is served (HF `acc30fd4`, SDG #320). What it still gets wrong, measured on 30 Sep:
 
-- on the 80 request probes, 15 lines route to another capability, 10 answers are a wrong
-  `NO_REQUEST`, 3 lose a name;
-- on the 900-task reward environment it loses the day in 125 tasks (v19: 112);
-- its first-token probability of `NO_REQUEST` is informative (median 0.43 when wrong, 0.87 when
-  right, `runs/calibrate_v22`), so a calibration term has a signal to work on.
+- 80 request probes: 15 lines route to another capability, 10 wrong `NO_REQUEST`, 3 names changed
+  (`nuoro` → `nuvole`, `oristano` → `Orvieto`, `iglesias` → `iglie`);
+- the 48 multi-capability real questions: 0 exact, 10 safe, 34 abstentions, 4 harm;
+- 900-task reward environment: the day lost in 125 tasks (v19: 112), exact 56 (v19: 59).
 
-A GRPO pays the rewrite for what the router does with it, which is what the SFT cannot see. It does
-NOT fix the 66 real questions whose right capability comes first but below the bars: that is the
-router's.
+The SFT imitates target rewrites; the router, not the reader, decides whether a rewrite is usable.
+A GRPO pays the rewrite for what the Chat would admit, so it can reduce wrong `NO_REQUEST`, wrong
+capabilities, partial compound answers, and, if they are paid for, lost names, numbers and days.
+It may also lift some of the 66 real questions whose right capability comes first but below the
+bars: a better rewrite can cross them. It cannot touch questions the router places without calling
+the repair.
 
-What the earlier rounds taught, and this plan answers:
+The "routing Chat" bench below is the Chat's routing and admission with an empty document scope. It
+does not run tools, memory, follow-ups or artifacts, and a promotion certifies nothing beyond it.
 
-| earlier round | what went wrong | answer here |
-|---|---|---|
-| one | wrong language rose against its own SFT (154 → 188) | a language term in the reward, KL leash kept |
-| two | coverage bought by echoing the question (copies up 66), reward up while true exacts stayed flat | an echo penalty, and selection on the bench, never on the training reward |
-| two | only `best` and `final` saved | `save_every: 100`, checked before launch |
-| three | never run; two checkpoint rules never reconciled | one rule, written below, before the run |
+## Phase 1 — reward (Opus 5.5, about 4 h)
 
-## Phase 1 — reward and trainer (Opus 5.5, about 3 h)
+`train/reward_v22.py`, in this repo: `score(text, task) -> dict[str, float]`, every term computed on
+its own (never through `routing_reward.verdict_of`, which returns `lingua` before `data` and hides a
+lost day behind a wrong language), plus the weighted sum.
 
-Clone `Gramscii/mlx-finetune-pipeline` beside this repo. Add to this repo, not to the public pipeline:
-
-`train/reward_v22.py`: one function `score(text, task, first_token_logprobs) -> dict[str, float]`
-returning the terms separately, plus their weighted sum:
+**Admission is the Chat's.** A completion's lines are routed with `routing_reward.Router` and the
+served bars. It executes only when every line is confident and allowed, as
+`server/sdg/chat/admission.py` requires; otherwise nothing executes. Gold is a multiset of
+capabilities, one entry per request, where the task carries one per request (SDG-roster rows); a
+task from `grpo_train_v2` carries a set, and its reward counts a set (a stated limit of that pool).
 
 | term | value | weight |
 |---|---|---|
-| `route` | gold empty: +1 when nothing executes, −1 otherwise. Gold present: `|executed ∩ gold| / |gold|`, and −1 if anything outside gold executes | 1.0 |
-| `echo` | −1 when `routing_reward.is_echo(lines, message)` and the verdict is not `exact` | 0.3 |
-| `language` | −1 when any line is not in the task's language (`verdict_of` → `lingua`) | 1.0 |
-| `day` | −1 when the task names a day and no line keeps it (`verdict_of` → `data`) | 0.5 |
-| `calibration` | −(p(`NO`) − y)², p read from the policy's own first-token distribution, y = 1 for empty gold | 0.5 |
+| `route` | gold empty: +1 if nothing executes, −1 otherwise. Gold present and admitted: −1 if any line executes outside gold (this replaces coverage), else the multiset coverage `|executed ∩ gold| / |gold|`. Gold present, not admitted: 0 | 1.0 |
+| `fidelity` | −1 if a line adds a number or a capitalised word the message does not contain (case-folded), or the completion drops a number of the message; for SDG-roster rows also if it drops a name the target lines carry (the case of `nuoro`, which the message writes lowercase) | 0.5 |
+| `language` | −1 if any line is not in the task's language | 1.0 |
+| `day` | −1 if the message names a day (`time_said`) and no line keeps it; for SDG-roster rows with one target line per request, each request's own day must stay in its own line | 0.5 |
+| `echo` | −1 if `is_echo(lines, message)` and the completion is not admitted with the whole gold: an echo that routes whole is a right answer, one that does not is paid nothing for copying | 0.3 |
 
-Execution is `routing_reward.Router.executed` with the served bars (`served_bars()`), the same code
-`score_on_env.py` grades with, so the reward and the bench cannot disagree.
+What `fidelity` does not check: that "Roma 2023 and Milano 2024" keeps each year with its city.
+Pairing is not measured by any term and the plan does not claim it.
 
-Trainer changes, in a local copy of `grpo_train.py` (declared in the run's config):
+Unit tests, `train/test_reward_v22.py`, run with
+`uv run --with pytest --with numpy pytest train/test_reward_v22.py -q`: one hand-written case per
+term and per branch (an abstention on empty gold, a harm replacing coverage, a line not admitted
+beside a confident one, two requests of one capability with one kept, a lowercase name changed, a
+wrong language with a lost day scoring both penalties, an echo admitted whole and one not).
 
-- `reward: repair_v22` wired to `train/reward_v22.py`; the trainer logs the mean of every term per
-  iteration, not only the sum;
-- clip-higher (DAPO): ε_low 0.2, ε_high 0.28;
-- token-level loss normalisation (DAPO): the surrogate is averaged over all response tokens of the
-  batch, not per sequence;
-- dynamic sampling (DAPO): a group whose K rewards are all equal carries no advantage and is redrawn,
-  at most twice;
-- KL against the frozen v22 kept at β 0.02 (DAPO drops it; the language regression of round one is
-  why it stays).
+## Phase 2 — calibration, as a loss and as a measure (Opus 5.5, about 1.5 h)
 
-Unit tests in this repo, `train/test_reward_v22.py`, run with
-`uv run --with pytest --with numpy pytest train/test_reward_v22.py -q`: each term on hand-written
-cases (an echo, a wrong-language line, a lost day, an abstention on empty gold, a harm), the weighted
-sum, and the clip bounds on a fixed ratio.
+A reward that depends only on the prompt is the same for every candidate of a group and cancels in
+the group-normalised advantage. Calibration is therefore an auxiliary loss, outside the reward:
 
-## Phase 2 — data (Opus 5.5, about 1 h)
+    L_cal = λ · mean over the batch's prompts of (p_θ(NO | prompt) − y)²,   λ = 0.1
 
-`train/build_grpo_v22.py` writes `train/data_grpo_v22/{train,holdout}.jsonl`:
+`p_θ(NO | prompt)` is the policy's probability of the token `NO` (id 7018) as the first completion
+token, read from the full softmax at that position; y = 1 when the gold is empty. The calibrated
+quantity is that first token, not the whole sentinel: after `NO` the rest of `NO_REQUEST` had
+probability 0.99994 on the question inspected on 30 Sep, and phase 2 measures that continuation on
+every dev question before relying on it. No gold target of the corpora may start with the token
+`NO`: the builder refuses a row that does.
 
-- 70% from `data/grpo_train_v2.jsonl` (graphs from another corpus, five languages, gold per row);
-- 30% SDG-roster tasks from `data/rows_v22.jsonl`: the message, its language, the capabilities its
-  lines were written for as gold (empty for `acknowledgement`), the live Italian or English roster
-  as the graph;
-- never a row whose trigrams are near a probe or one of the 481 real questions (the check in
-  `pipeline/route_v22.py`);
-- `holdout`: 600 rows from `data/grpo_holdout.jsonl` plus 150 SDG-roster rows kept out of train.
+The measure is rebuilt the same way: `train/calibrate_v22.py` reads `p(NO)` for every question from
+the MLX weights' full first-token distribution (not from llama-server's top five, and not only where
+the answer was the sentinel) and reports the Brier score and a ten-bin expected calibration error
+over all questions of a set.
 
-## Phase 3 — smoke run (Opus 5.5, about 30 min)
+## Phase 3 — trainer (Opus 5.5, about 1.5 h)
 
-20 iterations, `save_every: 10`, to measure the seconds per iteration and check that every reward
-term moves and is logged. Stop if any term is constant across the 20 iterations, or the step exceeds
-20 s.
+A local copy of `mlx-finetune-pipeline/grpo_train.py`, declared in the run's config:
 
-## Phase 4 — the run (unattended, 3–4 h, best at night)
+- `reward: repair_v22`; every term's mean is logged per iteration, beside `L_cal` and the fraction
+  of tokens clipped;
+- **two optimisation steps per generated batch** (μ = 2). With one update per generation, as the
+  pipeline does today, π_old is π_θ, the ratio is 1 and no clip ever binds; the second step is what
+  makes a clip real. Clip ε_low 0.2, ε_high 0.28 (DAPO's clip-higher), and the logged clip fraction
+  shows whether it acts;
+- the surrogate stays averaged per sequence: completions are one to three short lines, and DAPO's
+  token-level averaging was measured on long reasoning, not here;
+- **dynamic sampling**: prompts are drawn until the batch holds B groups whose K rewards are not all
+  equal, at most 4·B draws; if the cap is reached the step runs on the informative groups it has and
+  logs how many; a step with none is skipped and logged;
+- KL against the frozen v22, β 0.02. Whether it holds the language is read from the `language` term
+  during the run, not assumed.
 
-From the v22 BF16 weights (`train/model-v22`), LoRA r 32, scale 2, all 18 blocks, dropout 0,
-K 6, temperature 0.7, learning rate 1e-6, batch 2, 1,000 iterations, `save_every: 100`. At the
-measured 12.5 s per iteration of round two, 1,000 iterations take about 3.5 h.
+Unit tests in `train/test_grpo_v22.py`: the clip bounds on fixed ratios, that the second step's ratio
+differs from 1 on a toy model, the dynamic-sampling cap and skip, and `L_cal` on a fixed distribution.
 
-## Phase 5 — checkpoint choice (Opus 5.5, about 1.5 h)
+## Phase 4 — three disjoint sets (Opus 5.5, about 1.5 h)
 
-On the holdout only, never the benches below, `score_on_env.py`-style verdicts. Among the checkpoints
-whose `harm`, `lingua` and `data` are each no higher than v22's on the same holdout, the highest
-`exact + exact_multi + safe − harm − lingua`; ties by fewer `echo`, then fewer `abstain`.
+`train/build_grpo_v22.py` writes `train/data_grpo_v22/{train,select,accept_env}.jsonl` and a
+`split_report.json`:
 
-## Phase 6 — acceptance against v22 (Opus 5.5, about 1 h)
+- **by graph**, not by row: the graphs of `reward_tasks.jsonl` / `grpo_train_v2.jsonl` /
+  `grpo_holdout.jsonl` are split 75 / 10 / 15 into train, selection and acceptance, so a paraphrase
+  of a training task cannot sit in another set;
+- `train` also takes the 2,515 `rows_v22` as SDG-roster tasks (gold per line, empty for
+  acknowledgements). v22 saw 2,404 of them in its SFT: they are adaptation material, never used to
+  select or accept;
+- `select` also takes half of the Italian and English dev questions (`bench/dev/it-live`, split by
+  `cell`), for the routing-Chat measure during selection;
+- acceptance is `accept_env` (a new 900-task draw from the acceptance graphs only, drawn as
+  `score_on_env.py` draws), the other half of the dev questions, the 481 real questions, the 100
+  probes and the SFT test split;
+- overlap is checked and written in the report: trigram overlap ≥ 0.6 and embedding cosine ≥ 0.92
+  between every train row and every selection and acceptance item, the 481 real questions, the probes
+  and the SFT test split; the builder refuses to write if any pair crosses either bar.
 
-`train/accept_v22.py` with `--model v22=… --model grpo=…`, v22 first. The GRPO replaces v22 only if
-all hold:
+## Phase 5 — smoke run (Opus 5.5, about 30 min)
 
-1. Chat, 481 real questions: exact + safe strictly above v22 (169), harm not above 12, paired wins
-   above losses.
-2. Reward environment, 900 tasks: score not below 71, harm not above 4, `lingua` not above 2,
-   `data` not above 125.
-3. Test split: exact not below 263.
-4. Probes: request probes not below 52, negatives 20 of 20.
-5. Calibration, `train/calibrate_v22.py` on the dev set: the Brier score of p(`NO`) strictly lower
-   than v22's.
+20 iterations, `save_every: 10`. It reports seconds per step, each term's mean and variance, the
+share of groups with non-zero reward variance, the clip fraction and `L_cal`. Stop and diagnose,
+without launching phase 6, when a step takes over 20 s (the night run would pass 5 h), when `route`
+or `fidelity` has zero variance across all groups, or when the clip fraction is zero on the second
+steps. A term that stays at zero because nothing violates it (`language`, say) is not a stop.
 
-A failed part keeps v22 and says which one. Promotion is the same path as v22: GGUF Q8_0, HF card
-with the measured numbers, SDG PR pinning the new revision and sha256, pull and restart.
+## Phase 6 — the run (unattended, about 4–5 h, best at night)
+
+From the v22 BF16 weights (`train/model-v22`), LoRA r 32, scale 2, all 18 blocks, dropout 0, K 6,
+temperature 0.7, learning rate 1e-6, batch 2, 1,000 iterations, `save_every: 100`. Before launch,
+the frozen state is written to `runs/grpo-v22/frozen.json`: the SDG commit, the workspace and plugin
+hashes, the bars of each language, the model revisions. If any of them changes before phase 8, v22
+is measured again on the new state before any comparison.
+
+## Phase 7 — checkpoint choice (Opus 5.5, about 1.5 h)
+
+On `select` only. Among the checkpoints whose `harm`, `lingua` and `data` are each no higher than
+v22's on `select`, the highest `exact + exact_multi` on the selection graphs plus exact on the
+selection dev questions through routing-Chat admission; ties by fewer `echo`, then fewer `abstain`.
+`safe` is reported, never summed in.
+
+## Phase 8 — acceptance against v22 (Opus 5.5, about 1.5 h)
+
+`train/accept_v22.py` extended to the new sets, v22 first, same llama-server build and greedy call.
+The GRPO replaces v22 only if every line holds; each is read on its own, no composite score decides:
+
+| set | condition |
+|---|---|
+| routing Chat, 481 real | exact above v22 (159) with paired exact wins over losses at p < 0.05 (exact two-sided sign test); harm not above 12 |
+| routing Chat, 48 multi-capability | exact not below v22 (0) and safe not below v22 (10) |
+| routing Chat, dev acceptance half | exact not below v22 |
+| `accept_env`, 900 | exact, `exact_multi` not below v22; harm, `lingua`, `data` not above v22 |
+| probes | each family's passes not below v22's; negatives 20 of 20; request probes also passing with a confident route not below v22's |
+| probes, names | names kept not below v22's |
+| SFT test split | exact not below 263 |
+| calibration, dev acceptance half | Brier strictly below v22's; the ECE reported |
+
+A failed line keeps v22 and names the line. Promotion is the v22 path: GGUF Q8_0, the HF card with
+the measured numbers and these limits, an SDG PR pinning the new revision and sha256, pull, restart.
 
 ## Time
 
-About a working day of attended work (phases 1–3, 5, 6) plus the 3–4 h run, best overnight.
+About a day and a half of attended work (phases 1–5, 7, 8) and the 4–5 h run, best overnight.
