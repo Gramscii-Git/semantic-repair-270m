@@ -7,9 +7,11 @@ nothing; `target` is the reference rewrite when the task has one.
 
 Terms, each computed on its own:
 
-- route: gold empty, +1 if nothing executes, -1 otherwise. Gold present and admitted (every line
+- route: gold empty, +1 if nothing executes, -1 otherwise. Gold present and the answer NO_REQUEST:
+  -1, so abstaining is never safer than trying (a first run without this term collapsed to
+  NO_REQUEST on 73 of 80 selection tasks in 100 steps). Gold present and admitted (every line
   confident, as the Chat admits): -1 if any executed capability is outside gold, else the multiset
-  coverage. Gold present, not admitted: 0.
+  coverage. Gold present, not admitted: PARTIAL x the multiset coverage of the lines' top winners.
 - fidelity: -1 if a line adds a number or a capitalised name the message does not contain, repeats
   another line, or drops a number or name the target keeps. The words of the request's kind ("cerca
   le statistiche su") are never counted: they are what makes a request routable.
@@ -26,6 +28,9 @@ from audit_v23 import NUMBER, fold, names
 from routing_reward import flattened, is_echo, lines_of, time_said
 
 WEIGHTS = {"route": 1.0, "fidelity": 0.5, "language": 1.0, "day": 0.5, "echo": 0.3}
+# What a rewrite earns for putting the right capability first without crossing the bars: enough to
+# point the gradient at routable wording, far below what an admitted answer earns.
+PARTIAL = 0.25
 
 
 def values(text: str, language: str) -> set[str]:
@@ -67,8 +72,11 @@ class Reward:
 
         if not gold:
             route = 1.0 if not executed else -1.0
+        elif not lines:
+            route = -1.0
         elif not admitted:
-            route = 0.0
+            reached = Counter(winner for winner, _ in placed)
+            route = PARTIAL * sum((reached & gold).values()) / sum(gold.values())
         elif any(capability not in gold for capability in executed):
             route = -1.0
         else:

@@ -258,6 +258,8 @@ def run(cfg: dict) -> None:
             groups.append({"candidates": cands, "ids": ids, "empty": float(not item["task"]["gold"])})
         if not groups:
             log(f"iter {it}: no informative group in {draws} draws, step skipped")
+            if it % cfg["save_every"] == 0:
+                save_adapters(model, adapter_dir / f"{it:07d}_adapters.safetensors", cfg)
             continue
         clip_share = []
         for _ in range(cfg["inner_steps"]):

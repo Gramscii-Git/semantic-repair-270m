@@ -172,3 +172,18 @@ The GRPO starts from v22: v23 was rejected (`PLAN-SFT-v23.md`, Result).
   their reserved splits.
 - Acceptance uses `train/accept_v23.py`: probes v22 and v23, the optimisation exercise, the curated
   final rows, and faithful exact on the routing Chat.
+
+## First run, 1 October 2026: collapse to NO_REQUEST, reward corrected
+
+The first 1000-step run was stopped at step 223. Its checkpoint 100 answered NO_REQUEST on 73 of 80
+selection tasks against v22's 19, and exact fell from 7 to 1; 47 of 223 steps found no informative
+group. The cause was the reward: with a request present, a rewrite below the bars and a NO_REQUEST
+both earned route 0, but only the rewrite could lose fidelity, language or day points, so abstaining
+was never worse and often better. Corrected before any new run:
+
+- a request present and the answer NO_REQUEST: route -1;
+- a request present, lines not admitted: 0.25 x the multiset coverage of the lines' top winners, a
+  gradient toward routable wording that is far below an admitted answer;
+- a skipped step still writes its scheduled checkpoint;
+- the smoke run is 100 steps, and its checkpoint 100 must not answer NO_REQUEST on more of 80
+  selection tasks than v22 does, nor score fewer exact, before the night run starts.

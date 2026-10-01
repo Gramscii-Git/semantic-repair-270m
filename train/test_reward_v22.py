@@ -40,11 +40,18 @@ def test_a_line_executing_outside_gold_replaces_coverage():
     assert scored["route"] == -1.0
 
 
-def test_one_line_below_the_bars_admits_nothing():
+def test_one_line_below_the_bars_admits_nothing_and_earns_the_partial_credit():
     message = "popolazione di Cagliari nel 2020 e notizie su Django e Flask"
     scored = REWARD.score("dimmi la popolazione di Cagliari nel 2020\ncerca le notizie su Django e Flask",
                           task(message, ["opendata-statistics", "web-search"]))
-    assert scored["route"] == 0.0
+    assert scored["route"] == 0.25
+
+
+def test_answering_no_request_to_a_request_costs_more_than_trying():
+    gold = ["web-search"]
+    refused = REWARD.score("NO_REQUEST", task("cerca le notizie su Django e Flask", gold))
+    tried = REWARD.score("cerca le notizie su Django e Flask", task("cerca le notizie su Django e Flask", gold))
+    assert refused["total"] < tried["total"] and refused["route"] == -1.0
 
 
 def test_two_requests_to_one_capability_count_as_two():
