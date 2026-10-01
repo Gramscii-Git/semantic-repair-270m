@@ -22,6 +22,12 @@ The family definitions:
 - lowercase: every message asks one thing of {chosen} with every name written in lowercase and one typo. The request line capitalises the names and fixes the typo.
 - acknowledgement: every message is a reply in a chat right after an answer from {chosen} that asks nothing new: thanks, agreement, a refusal, or confusion without asking for anything. Half of them start the way a request would ("no", "ok", "I didn't get it", "fine then") and stop there.
 - tangle: every message is long, two to four sentences, and noisy: small talk, a hesitation, a correction, or something the reader says they do NOT want. It carries {count} independent requests, one for each of these capabilities: {chosen}. Often it opens with a word such as "no", "ok" or "wait", said in {output_language}. Vary the shape: sometimes one long sentence, sometimes several short ones, the requests in any order. Only the requests become lines; what the reader refuses never does.
+- same: every message carries {count} requests that all go to the same capability, {chosen}, each with its own object, place, person or year ("the population of Cagliari in 2020 and that of Sassari in 2022"). One line per request, each keeping its own object and year.
+- correction: every message asks one thing of {chosen}, then corrects itself ("no wait", "sorry, I meant", "actually"). The line carries only the corrected request, with the corrected value.
+- reference: every message asks {chosen} to do something with the conversation itself: repeat, explain again, simplify, shorten, summarise what was just said. It is a request and gets a line.
+- dates: every message carries {count} requests for {chosen} that name days, months or years: sometimes one date shared by both requests (repeat it in each line), sometimes a different date for each (keep each in its own line), sometimes "yesterday", "last week", "this weekend".
+- pair: write the batch as minimal pairs: a message that asks nothing ("ok thanks", "got it", "fine") followed by the same opening with one request for {chosen} added ("ok thanks, now ..."). The first of each pair has REQUESTS: NONE and CAPABILITIES: NONE.
+- unsupported: every message makes one request that no listed capability serves: a calculation, a translation, an opinion, a booking, writing a poem. It can be long, with numbers and details. The line restates the request faithfully, with every number and detail it needs; CAPABILITIES is NONE.
 
 Rules for every request line:
 

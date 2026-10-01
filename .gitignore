@@ -10,3 +10,4 @@ train/model-v*/
 *.safetensors
 runtime/
 logs/
+logs/

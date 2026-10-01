@@ -34,8 +34,17 @@ TARGETED = {
     "lowercase": ["locate-place", "presentations"],
     "acknowledgement": ["summarize-conversation", "opendata-statistics", "web-search"],
     "tangle": ["summarize-conversation", "opendata-statistics", "web-search", "locate-place"],
+    # v23's families: the structures the reviewed corpus lacked.
+    "same": ["opendata-statistics", "web-search", "locate-place", "presentations"],
+    "correction": ["opendata-statistics", "web-search", "locate-place", "presentations", "summarize-conversation"],
+    "reference": ["summarize-conversation"],
+    "dates": ["opendata-statistics", "web-search"],
+    "pair": ["summarize-conversation", "opendata-statistics", "web-search", "locate-place", "presentations"],
+    "unsupported": ["no capability"],
 }
 SILENT = {"statement", "acknowledgement"}
+# Families whose batch mixes messages that ask nothing with messages that ask.
+MIXED = {"pair"}
 BATCH = 10
 # A batch of ten three-line examples measures under 1,500 tokens; reasoning
 # is off, so nothing else shares the budget.
@@ -79,9 +88,15 @@ def parse(text: str, contracts: dict, family: str, asked: list[str]) -> list[dic
         requests = [part.strip() for part in raw_requests.split("|") if part.strip()]
         capabilities = [part.strip() for part in raw_capabilities.split("|") if part.strip()]
         silent = [part.upper() for part in requests] == ["NONE"] and [part.upper() for part in capabilities] == ["NONE"]
-        if family in SILENT:
+        if family in SILENT or (family in MIXED and silent):
             if silent:
                 out.append({"message": message, "requests": [], "capabilities": []})
+            continue
+        if family == "unsupported":
+            if (requests and not silent and [part.upper() for part in capabilities] in (["NONE"], ["NONE"] * len(requests))
+                    and len({part.casefold() for part in requests}) == len(requests)
+                    and not any(len(part) > LONGEST_LINE for part in requests)):
+                out.append({"message": message, "requests": requests, "capabilities": []})
             continue
         if (silent or len(requests) != len(capabilities) or sorted(capabilities) != sorted(asked)
                 or len({part.casefold() for part in requests}) != len(requests)
@@ -104,8 +119,14 @@ def plan(roster: list[str], batches_per_cell: int, families: list[str],
                     others = [item for item in roster if item != capability]
                     if family == "tangle":
                         others = [item for item in TARGETED["tangle"] + ["presentations"] if item != capability]
-                    chosen = ([capability, *random.sample(others, random.choice((1, 2)))]
-                              if family in ("compound", "tangle") else [capability])
+                    if family in ("compound", "tangle"):
+                        chosen = [capability, *random.sample(others, random.choice((1, 2)))]
+                    elif family == "same":
+                        chosen = [capability] * random.choice((2, 3))
+                    elif family == "dates":
+                        chosen = [capability] * random.choice((1, 2))
+                    else:
+                        chosen = [capability]
                     lure = random.choice(others) if family == "trap" else ""
                     cells.append((family, language, chosen, lure))
     random.shuffle(cells)
