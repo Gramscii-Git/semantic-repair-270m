@@ -34,6 +34,7 @@ it up, and the run's own final weights are kept beside it as
 
 import argparse
 import json
+import re
 import shlex
 import shutil
 import subprocess
@@ -50,9 +51,41 @@ def rows(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
+NUMBER = re.compile(r"\d+(?:[.,:/]\d+)*")
+WORD = re.compile(r"[\w'’-]+", re.U)
+
+
+def unfaithful(prompt: str, got: str, want: str) -> bool:
+    """A completion that adds a number or a capitalised name its message does not contain, or drops
+    one its target keeps. Measured against the target, a value the message retracts ("New York, no,
+    Los Angeles") or a list marker is not a loss. Names are capitalised words past a sentence's first
+    word; German capitalises every noun and is checked on numbers only. Dates are not read here: that
+    needs the engine's reader."""
+    language, _, rest = prompt.partition(": ")
+    message = rest.rsplit("\n=>\n", 1)[0]
+    if got == SENTINEL:
+        return False
+
+    def names(text: str) -> set[str]:
+        found = set()
+        for sentence in re.split(r"(?<=[.!?:;])\s+|\n", text):
+            words = WORD.findall(sentence)
+            found |= {w.casefold() for w in words[1:] if w[:1].isupper() and not w.isupper()}
+        return found
+
+    def values(text: str) -> set[str]:
+        return set(NUMBER.findall(text)) | (set() if language == "German" else names(text))
+
+    said = {w.casefold() for w in WORD.findall(message)} | set(NUMBER.findall(message))
+    written = {w.casefold() for w in WORD.findall(got)} | set(NUMBER.findall(got))
+    added = {v for v in values(got) if v not in said}
+    lost = {v for v in values(want) if v not in written} if want != SENTINEL else set()
+    return bool(added or lost)
+
+
 def score(model, tokenizer, examples: list[dict], max_tokens: int) -> dict:
     sampler = make_sampler(temp=0.0)
-    exact = sentinel_right = lines_right = 0
+    exact = sentinel_right = lines_right = flagged = 0
     sentinel_cases = 0
     for ex in examples:
         want = ex["completion"].strip()
@@ -71,6 +104,7 @@ def score(model, tokenizer, examples: list[dict], max_tokens: int) -> dict:
                 sentinel_right += 1
         if len(got.splitlines()) == len(want.splitlines()):
             lines_right += 1
+        flagged += unfaithful(ex["prompt"], got, want)
     n = len(examples)
     return {
         "exact": exact,
@@ -78,6 +112,7 @@ def score(model, tokenizer, examples: list[dict], max_tokens: int) -> dict:
         "sentinel_right": sentinel_right,
         "sentinel_cases": sentinel_cases,
         "lines_right": lines_right,
+        "flagged": flagged,
         "n": n,
     }
 
@@ -96,6 +131,7 @@ def main() -> None:
                     help="a command run with each finalist staged, best first: the first "
                          "that exits 0 is the winner")
     ap.add_argument("--max-tokens", type=int, default=64)
+    ap.add_argument("--only", default="", help="comma-separated checkpoint files judged on the whole split")
     args = ap.parse_args()
 
     examples = rows(Path(args.test))
@@ -113,6 +149,8 @@ def main() -> None:
         shutil.copy(final, kept_final)
     saved = sorted(adapter_dir.glob("0*_adapters.safetensors"))
     candidates = saved[:: args.stride] + [kept_final]
+    if args.only:
+        candidates = [adapter_dir / name for name in args.only.split(",")]
 
     def judge(ckpts: list[Path], on: list[dict]) -> list[tuple[Path, dict]]:
         print(f"{len(on)} test examples, {len(ckpts)} checkpoints, greedy\n", flush=True)
@@ -124,11 +162,13 @@ def main() -> None:
             graded.append((ckpt, s))
             print(f"  {ckpt.name:<32} exact {s['exact']:>4}/{s['n']} "
                   f"({s['exact_pct']:.1f}%)  sentinel {s['sentinel_right']}/{s['sentinel_cases']}  "
-                  f"lines {s['lines_right']}/{s['n']}", flush=True)
+                  f"lines {s['lines_right']}/{s['n']}  unfaithful {s['flagged']}", flush=True)
         return graded
 
     def ranked(graded: list[tuple[Path, dict]]) -> list[tuple[Path, dict]]:
-        return sorted(graded, key=lambda r: (r[1]["exact"], r[1]["lines_right"]), reverse=True)
+        # A completion that loses or adds a value costs what an exact answer earns, so a checkpoint
+        # cannot win on wording while losing constraints.
+        return sorted(graded, key=lambda r: (r[1]["exact"] - r[1]["flagged"], r[1]["lines_right"]), reverse=True)
 
     results = judge(candidates, sweep)
     if args.finalists and len(sweep) < len(examples):

@@ -111,3 +111,28 @@ A failed line keeps v22 and names it. Passing, v23 follows the v22 release path.
 ## Also in this round
 
 `server/sdg/repair_flow.py` drops repeated lines of a draft before routing them (SDG PR, unit test).
+
+## Result, 1 October 2026: v23 rejected, v22 stays
+
+Data as built (`train/build_v23.py`): train 88,140 (v19 rows 79,042 after 5,537 judge fixes and 3,777
+drops; v22 rows 2,450 after 994 fixes; 1,977 gap rows; 311 curated train rows; new rows twice),
+valid 1,163 shuffled, test 956 revised, final 15 curated. The judge was stopped at 21,152 of 32,860
+rows: it was reliable on sentinels, rule-flagged rows and v22 rows, noisy on clean rows (fixes often
+identical or stylistic), so its fixes were applied only there. Checkpoint 17800 chosen on the whole
+validation (328/1163 exact, 24 unfaithful, unfaithful now counted against the target).
+
+| | v22 | v23 |
+|---|---|---|
+| routing Chat, 481 real: exact / faithful exact / harm | 159 / 159 / 12 | 140 / 139 / 14 |
+| routing Chat, paired | | 1 won, 21 lost (p 0.00001) |
+| probes v23, requests | 79 | 83 |
+| probes v22, requests | 52 | 52 |
+| families below v22 | | news, topic, correction (one probe each) |
+| the optimisation exercise | fails | passes |
+
+The rule fails on its first line; the remaining phases were stopped. Of the 20 real questions lost,
+17 are Open Data statistics: v22 restated them as "Cerca le statistiche su …", which crosses the
+bars, while v23 echoes the question, faithful but below them. The judge's "add nothing" rule turned
+those restatements into echoes. Faithful and routable pull apart: the target to teach keeps every
+constraint AND the form the router recognises. That trade is what the GRPO's route and fidelity
+terms are for, starting from v22. v23's weights went to the Trash.

@@ -157,3 +157,18 @@ the measured numbers and these limits, an SDG PR pinning the new revision and sh
 ## Time
 
 About a day and a half of attended work (phases 1–5, 7, 8) and the 4–5 h run, best overnight.
+
+## Inputs from SFT v23 (1 October 2026)
+
+The GRPO starts from v22: v23 was rejected (`PLAN-SFT-v23.md`, Result).
+
+- `fidelity` checks numbers, names and date phrases against the message and the target, the way
+  `train/pick_checkpoint.py:unfaithful` does since 1 Oct (a value is lost only when the target keeps
+  it, so a retracted value or a list marker is not a loss). It never penalises the words of the
+  request's kind: "Cerca le statistiche su …" is what makes a statistics question routable, and
+  v23 lost 17 real questions by echoing them instead.
+- SDG-roster tasks for training also come from the v23 gap rows (`data/gap_v23_audit.jsonl`, gold
+  per line) and the curated pairs reserved for train; the curated selection and final rows keep
+  their reserved splits.
+- Acceptance uses `train/accept_v23.py`: probes v22 and v23, the optimisation exercise, the curated
+  final rows, and faithful exact on the routing Chat.
