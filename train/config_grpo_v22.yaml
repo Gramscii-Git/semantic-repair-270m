@@ -1,0 +1,26 @@
+# GRPO from SemanticRepair v22 (PLAN-GRPO-v22.md). The policy is v22's fused BF16 weights plus LoRA
+# on all 18 blocks; the KL reference is the same frozen v22.
+model_path: /Users/robertomarras/progetti/semantic-repair-270m/train/model-v22
+data_path: /Users/robertomarras/progetti/semantic-repair-270m-v23/train/data_grpo_v22/train.jsonl
+adapter_dir: /Users/robertomarras/progetti/semantic-repair-270m-v23/runs/grpo-v22
+log_path: /Users/robertomarras/progetti/semantic-repair-270m-v23/logs/grpo_v22.log
+roster_path: /Users/robertomarras/progetti/semantic-repair-270m-v23/data/sdg_roster.json
+# An embedder of its own: the SDG server stops and restarts its seat on every restart.
+embedder_url: http://127.0.0.1:9211/v1
+n_candidates: 6
+clip_low: 0.2
+clip_high: 0.28
+inner_steps: 2
+draw_factor: 4
+kl_coeff: 0.02
+calibration_weight: 0.1
+temperature: 0.7
+max_tokens: 96
+n_iters: 1000
+batch_size: 2
+learning_rate: 1.0e-6
+lora_layers: 18
+lora_rank: 32
+lora_scale: 2.0
+save_every: 100
+seed: 42
