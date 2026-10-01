@@ -187,3 +187,30 @@ was never worse and often better. Corrected before any new run:
 - a skipped step still writes its scheduled checkpoint;
 - the smoke run is 100 steps, and its checkpoint 100 must not answer NO_REQUEST on more of 80
   selection tasks than v22 does, nor score fewer exact, before the night run starts.
+
+## Result, 1 October 2026: no checkpoint admitted, v22 stays
+
+Run 2 (corrected reward, 1000 steps, no skipped step) chosen on the selection sets (538 reward
+environment tasks from held-out domains, 266 SDG dev questions), each checkpoint against v22:
+
+| | exact | exact_multi | harm | day lost | language | abstain | echo |
+|---|---|---|---|---|---|---|---|
+| v22 | 83 | 1 | 5 | 35 | 1 | 671 | 184 |
+| 100 | 94 | 1 | 13 | 49 | 3 | 635 | 152 |
+| 200 | 89 | 1 | 8 | 48 | 0 | 650 | 148 |
+| 300 | 82 | 2 | 11 | 46 | 0 | 654 | 140 |
+| 400 | 86 | 1 | 13 | 44 | 1 | 650 | 135 |
+| 500 | 82 | 1 | 12 | 43 | 1 | 657 | 132 |
+| 600 | 84 | 1 | 12 | 45 | 1 | 653 | 131 |
+| 700 | 84 | 2 | 11 | 46 | 1 | 652 | 128 |
+| 800 | 88 | 3 | 11 | 41 | 1 | 653 | 126 |
+| 900 | 91 | 3 | 14 | 45 | 1 | 643 | 117 |
+| 1000 | 85 | 1 | 11 | 40 | 1 | 657 | 115 |
+
+Every checkpoint echoes less and abstains less than v22 and some score a few more exact answers, but
+all of them execute wrongly more often and lose more days: none passes the rule (harm, language and
+day lost no higher than v22), so phase 8 did not run. The reward bought boldness without the brakes
+to hold it: `day` weighed half of `route`, and a wrong execution cost no more than an abstention
+that routed nothing. A further round would need those terms reweighted and a route term that
+charges a wrong execution beyond the -1 it replaces; the measured headroom (a few exact answers on
+804 tasks) does not justify it before the router's own levers.
