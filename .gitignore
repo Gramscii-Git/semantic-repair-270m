@@ -11,3 +11,4 @@ train/model-v*/
 runtime/
 logs/
 logs/
+data/wave1/
