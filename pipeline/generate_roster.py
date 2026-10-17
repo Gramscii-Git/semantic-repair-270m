@@ -94,7 +94,7 @@ def parse(text: str, contracts: dict, family: str, asked: list[str]) -> list[dic
 
 
 def plan(roster: list[str], batches_per_cell: int, families: list[str],
-         languages: list[str]) -> list[tuple[str, str, list[str], str]]:
+         languages: list[str], brief_sets: list[list[str]] = ()) -> list[tuple[str, str, list[str], str]]:
     """Every (family, language) cell over every capability, shuffled: a
     compound batch draws two or three capabilities, a trap batch a lure,
     a targeted family only its own capabilities."""
@@ -102,8 +102,11 @@ def plan(roster: list[str], batches_per_cell: int, families: list[str],
     for language in languages:
         for family in families:
             if family == "brief":
-                cells += [("brief", language, random.sample(roster, random.randint(*BRIEF["sizes"])), "")
-                          for _ in range(batches_per_cell)]
+                # A brief asks four or more of the capabilities one piece of work brings together.
+                for _ in range(batches_per_cell):
+                    whole = [item for item in random.choice(brief_sets) if item in roster]
+                    size = random.randint(min(BRIEF["sizes"][0], len(whole)), len(whole))
+                    cells.append(("brief", language, random.sample(whole, size), ""))
                 continue
             for capability in TARGETED.get(family, roster):
                 for _ in range(batches_per_cell):
@@ -131,6 +134,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--families", default=",".join(FAMILIES))
     ap.add_argument("--languages", default=",".join(LANGUAGES))
+    ap.add_argument("--brief-sets", type=Path,
+                    help="JSON of the pieces of work a brief draws its capabilities from: [{\"steps\": [{\"id\"}]}]")
     args = ap.parse_args()
 
     random.seed(args.seed)
@@ -148,7 +153,9 @@ def main() -> None:
     written = 0
     started = time.perf_counter()
     with out_path.open("a", encoding="utf-8") as sink, httpx.Client(base_url=args.model_url, timeout=1800, headers=headers) as client:
-        for index, (family, language, chosen, lure) in enumerate(plan(roster, args.batches_per_cell, args.families.split(","), args.languages.split(","))):
+        sets = ([[step["id"] for step in item["steps"]] for item in json.loads(args.brief_sets.read_text(encoding="utf-8"))]
+                if args.brief_sets else [])
+        for index, (family, language, chosen, lure) in enumerate(plan(roster, args.batches_per_cell, args.families.split(","), args.languages.split(","), sets)):
             cell = f"{args.seed}:{index}"
             if cell in done:
                 continue

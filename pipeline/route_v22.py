@@ -96,6 +96,8 @@ def main() -> None:
                                installed=[plugin.manifest.id for plugin in registry.installed])
         graph_bars = bars(graph, settings.bars())
         allowed = routable_nodes(graph, {"document": []})
+        # A brief works on the files the reader uploaded: it routes as a chat with documents selected.
+        documented = routable_nodes(graph, {"document": ["selected"]})
         vectors = {node.id: embedder.embed_document(f"{node.title}\n{node.description}") for node in graph.nodes}
         for row in (item for item in rows if GRAPH[item["lang"]] == code):
             message = row["message"].strip()
@@ -111,7 +113,8 @@ def main() -> None:
                 if not faithful(message, lines, whole=row["family"] != "brief"):
                     tally["numbers or names changed"] += 1
                     continue
-                routed = [route_graph(embedder.embed_query(line), graph, vectors, graph_bars, allowed)
+                scope = documented if row["family"] == "brief" else allowed
+                routed = [route_graph(embedder.embed_query(line), graph, vectors, graph_bars, scope)
                           for line in lines]
                 if [result.winner_id for result in routed] != row["capabilities"]:
                     tally[f"routed off {row['family']}"] += 1
