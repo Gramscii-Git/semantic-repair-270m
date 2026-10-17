@@ -1,0 +1,238 @@
+{
+ "it": {
+  "presentations": {
+   "title": "Presentazioni e slide",
+   "description": "Un mazzo di slide da proiettare, una presentazione con le sue diapositive, scritto a partire da questa conversazione: i turni già scambiati qui dentro diventano i titoli e i punti elenco delle slide. Si dice quante slide servono e a chi verranno mostrate, e ogni slide esce con un titolo e pochi punti. Ogni chat ha il suo mazzo, perché un mazzo è fatto di quello che è stato detto in quella chat."
+  },
+  "web-search": {
+   "title": "Ricerca sul web",
+   "description": "Cerca nel web aperto, fuori da questo spazio di lavoro, cosa è successo e cosa sta succedendo: le notizie di oggi, di ieri e degli ultimi giorni, cronaca, politica, economia, sport, attualità, in Italia e nel mondo; e con esse i fatti, i prezzi di oggi, gli orari, le uscite e tutto ciò che è cambiato dopo che i documenti archiviati sono stati scritti. Risponde con le pagine trovate e con ciò che dicono. Quando la domanda nomina un tempo (le ultime, oggi, questa settimana) cerca solo in quel tempo; quando non lo nomina, cerca la pagina migliore. Solo ciò che è pubblicato online adesso."
+  },
+  "compare-sources": {
+   "title": "Confronta le fonti",
+   "description": "Confronta fatti, definizioni, calcoli e affermazioni dei risultati originali selezionati in questa conversazione. Legge ogni fonte separatamente e poi spiega somiglianze, differenze e limiti supportati. Usa i risultati già recuperati da documenti, web o database."
+  },
+  "summarize-conversation": {
+   "title": "Riassumi la conversazione",
+   "description": "Un riassunto di questa chat, scritto in prosa: quello che è stato chiesto e risposto nei turni già scambiati qui dentro, l'intera conversazione o le risposte su un argomento, riletto dalle righe dei risultati originali con le fonti citate."
+  },
+  "locate-place": {
+   "title": "Localizza un luogo",
+   "description": "Trova uno o più paesi, regioni, province o comuni tramite i nomi o i codici esplicitamente forniti nella richiesta, usando il catalogo dei confini geografici. Mostra le loro posizioni sulla mappa. Distingue i luoghi omonimi e chiede quale identità territoriale usare. La ricerca richiede un nome o codice esplicito per ciascun luogo."
+  },
+  "writer-article": {
+   "title": "Scrivere o adattare un testo in questa conversazione",
+   "description": "Scrive un articolo o un post, adatta un testo precedente a un altro formato o riscrive i paragrafi selezionati. Usa le evidenze originali del grafo per i testi fattuali, il materiale fornito dall’utente per la revisione o una richiesta esplicitamente narrativa per la scrittura creativa. Conserva conversazione, revisioni originali e citazioni. Le nuove informazioni arrivano dalle capacità documentali, web o database della conversazione prima della scrittura."
+  },
+  "moduli-library-reading": {
+   "title": "Campi di un modulo in libreria ricreato dalle sue pagine",
+   "description": "Revisiona i campi del PDF selezionato esplicitamente in libreria, ricreato dalle sue pagine: ogni campo dove una riga, una fila di puntini, una casella o un campo PDF gli dà un posto, con l'etichetta del testo che lo precede. Revisione originale, lingua, categoria e configurazione restano collegate; i campi richiedono revisione prima di essere archiviati."
+  },
+  "moduli-library-review": {
+   "title": "Conserva una revisione selezionata del modulo",
+   "description": "Conserva esattamente la bozza selezionata, la revisione della fonte e il contratto di lettura per la revisione."
+  },
+  "opendata-statistics": {
+   "title": "Statistiche ufficiali e spesa pubblica",
+   "description": "Statistiche ufficiali su un territorio: nascite, morti, popolazione, lavoro, redditi, prezzi, istruzione, sanità, incidenti, spesa pubblica. Una riga per misura, con valore, periodo e variazione."
+  },
+  "opendata-records": {
+   "title": "Registri pubblici, opere e progetti finanziati",
+   "description": "Opere pubbliche e progetti PNRR attraverso gli identificativi di fonte; enti pubblici e relative strutture organizzative IPA. Seleziona esplicitamente un dataset e la sua operazione nativa. I record conservano identificativi e date di fonte. Ricerche, classifiche e schede degli operatori ANAC conservano conteggi di fonte e campioni pubblicati di aggiudicazioni. I risultati limitati sono espliciti; riferimenti dello snapshot e importi dichiarati mantengono il significato della fonte. I corpus integrati espongono operazioni separate per metadati e record completi. Seleziona esplicitamente il corpus; i record di indice conservano il significato della fonte, mentre le voci di solo catalogo o derivate restano metadati. L’acquisizione rifiuta un totale noto oltre il limite configurato prima di leggere altre pagine. La consultazione e la ricerca nel registro delle fonti restituiscono descrizioni e condizioni di riuso."
+  },
+  "opendata-catalog": {
+   "title": "Quali fonti esistono, chi le cura e con che licenza",
+   "description": "Quali banche dati esistono su un argomento e chi le pubblica. Una riga per archivio, con anni coperti, ultimo aggiornamento e licenza d'uso."
+  },
+  "opendata-territories": {
+   "title": "Codici e livelli dei territori",
+   "description": "Il codice di un luogo: come si scrive il suo nome e con quale sigla lo indica ogni banca dati. Una riga per luogo, col rango e cosa lo contiene."
+  },
+  "gare-open": {
+   "title": "Gare d'appalto di lavori e di servizi tecnici e concorsi di progettazione aperti",
+   "description": "Gare d'appalto e concorsi di progettazione aperti per costruttori edili, architetti e ingegneri: lavori di costruzione, ristrutturazione, manutenzione e opere pubbliche, servizi di progettazione, direzione dei lavori, ingegneria, urbanistica, coordinamento della sicurezza, collaudo e verifica dei progetti, indetti da stazioni appaltanti, comuni, regioni, università, aziende sanitarie e società pubbliche e pubblicati sulla Gazzetta europea TED e sulla pubblicità legale dell'ANAC, filtrati per regione italiana, per oggetto (lavori o servizi tecnici), per tipo di avviso (gara o concorso di progettazione) e per categoria SOA e classifica (OG 1 edifici civili e industriali, OG 2 restauro, OG 3 strade e ponti, OG 6 acquedotti e fognature, OG 11 impianti tecnologici, OS 30 impianti elettrici; classifiche dalla I alla VIII). Una riga per avviso: chi lo indice, dove, l'oggetto, le categorie SOA, la procedura, il valore stimato dell'appalto e la scadenza per le offerte."
+  },
+  "bandi-open": {
+   "title": "Bandi e incentivi aperti in una regione, per un'impresa, un settore",
+   "description": "Bandi, avvisi, incentivi, contributi a fondo perduto, voucher, crediti d'imposta e prestiti agevolati aperti o in apertura, filtrati per regione (Sardegna, Sicilia, Puglia, Calabria, Campania, Lazio, Toscana, Umbria, Marche, Emilia-Romagna, Veneto, Friuli, Trentino, Alto Adige, Lombardia, Piemonte, Liguria, Valle d'Aosta, Abruzzo, Molise, Basilicata), per livello (europeo, nazionale, ministeriale, regionale), per impresa (microimpresa, piccola, media, PMI, grande, startup, artigiano, agricoltore, commerciante, professionista, associazione, comune), per settore (turismo, ristorazione, agricoltura, commercio, export, digitale, energia, edilizia, formazione, cultura) e per mese di apertura o di scadenza. Una riga per bando: chi lo concede, per chi è, dove vale, quando apre e scade, che aiuto dà e fino a quanto. Le domande per la propria azienda richiedono Idea e richiesta con fonti selezionate; questa capacità consulta soltanto il catalogo."
+  },
+  "gare-papers": {
+   "title": "Scarica bando, disciplinare, capitolato e moduli di una gara",
+   "description": "Documenti da scaricare e archiviare in libreria: bando, disciplinare, capitolato speciale d'appalto, DGUE, modelli di domanda e di offerta economica, allegati tecnici e progetto, presi dalla piattaforma telematica dell'ente per la gara indicata con il CIG, il numero dell'avviso oppure il comune e l'oggetto. Una riga per file scaricato: nome del file, tipo (modulo compilabile, foglio di calcolo, testo), dimensione e posizione in libreria; se la piattaforma chiede l'accesso, i passi per scaricarli a mano."
+  },
+  "locate-address": {
+   "title": "Trova un indirizzo sulla mappa",
+   "description": "Dov'è un indirizzo: via o piazza, numero civico e comune scritti nella richiesta, con le sue coordinate. Una riga per ogni numero civico corrispondente, con via, numero ed esponente, località, comune, longitudine, latitudine, quota e metodo di georeferenziazione. Se più vie, numeri o comuni corrispondono, chiede quale usare."
+  },
+  "bandi-calc": {
+   "title": "Quanto si riceve da un bando su un investimento in euro",
+   "description": "L'agevolazione di un bando nominato su una spesa o un investimento in euro scritto nella domanda (quanto mi danno, quanto copre, quanto spetta, quanto ricevo, quanto prendo dal bando): una riga per ogni parametro dichiarato dal bando (minimi e massimi, intensità, massimale) e una riga con l'agevolazione e la fonte di ogni numero."
+  },
+  "bandi-idea": {
+   "title": "Cerca bandi per una richiesta e un progetto espliciti",
+   "description": "Cerca bandi aperti o in apertura per la revisione della richiesta selezionata: domanda originale, idea, budget e tempi dichiarati, fonti dell'azienda e del progetto scelte esplicitamente, requisiti obbligatori e preferenze. Consulta il catalogo corrente attraverso il recupero nativo SDG e conserva passaggi originali e punteggi. I metadati descrittivi mancanti lasciano il criterio irrisolto. La pertinenza non dimostra l'ammissibilità dell'azienda o del progetto: valuta separatamente le regole documentate con i fatti datati e le loro associazioni esplicite."
+  },
+  "bandi-fill": {
+   "title": "Compila la candidatura e il modello originale selezionati",
+   "description": "Seleziona una candidatura immutabile, il modello originale e le revisioni mostrate delle sezioni. Ogni campo compilato conserva la fonte: i fatti datati della richiesta selezionata, una sezione confermata con citazioni, il documento finanziario vincolato a quella richiesta oppure un valore sostitutivo esplicito dell’operatore. I campi senza fonti rimangono vuoti ed elencati. Ogni esecuzione archivia una versione distinta nella cartella della candidatura; il modello originale resta disponibile."
+  },
+  "bandi-plan": {
+   "title": "Piano finanziario con cifre e versioni delle fonti selezionate",
+   "description": "Prepara un piano finanziario libero dalle cifre dichiarate, prima dello studio, oppure il piano di un bando appartenente alla ricerca selezionata della richiesta. Il piano per un bando richiede anche il regolamento e la data di verifica espliciti. Seleziona i dati nel modulo prima del calcolo: ogni operazione conserva il proprio foglio di calcolo, le formule, i risultati e le cifre mancanti."
+  },
+  "bandi-write": {
+   "title": "Scrivi una sezione della domanda di un bando",
+   "description": "Prepara una sezione della domanda, una relazione tecnica o il testo del business plan del fascicolo selezionato. Recupera le fonti aziendali, il progetto, le regole e le analisi archiviate nella libreria SDG. Scrive una bozza citata con il narratore gestito, conserva le versioni nel fascicolo e richiede revisione prima della compilazione ufficiale."
+  },
+  "bandi-market-analysis": {
+   "title": "Scrivi l’analisi di mercato e concorrenti",
+   "description": "Analizza le ricerche archiviate per il progetto, confronta statistiche ufficiali, concorrenti e prezzi pubblicati e scrivi un’analisi di mercato con citazioni. Mantieni date, territori e unità delle fonti; segnala ipotesi non dimostrate, differenze e informazioni mancanti."
+  },
+  "bandi-business-plan": {
+   "title": "Scrivi il business plan del progetto",
+   "description": "Scrivi il business plan narrativo usando le ipotesi dichiarate del progetto, l’analisi di mercato citata e il piano economico completo. Descrivi modello di attività, concorrenza, rischi e risultati economici calcolati con citazioni e archivia il business plan."
+  },
+  "bandi-study-status": {
+   "title": "A che punto è lo studio selezionato: stato, dati ancora mancanti, fonti trovate e compiti che restano.",
+   "description": "Lo studio di ricerca di mercato per un bando conserva idea, budget e date registrati: qui si legge se è finito, cosa gli manca e cosa resta da fare, senza proseguirlo."
+  },
+  "bandi-study-advance": {
+   "title": "Continua lo studio del bando: prosegui le ricerche dello studio selezionato entro i limiti registrati e sulle domande ancora prive di prove.",
+   "description": "Questi risultati conservano idea, budget e date registrati. Per cambiare idea, budget o azienda serve una nuova revisione della richiesta selezionata esplicitamente."
+  },
+  "bandi-study-cancel": {
+   "title": "Annulla lo studio di ricerca selezionato e le sue richieste native in esecuzione.",
+   "description": "Questi risultati conservano idea, budget e date registrati. Per cambiare idea, budget o azienda serve una nuova revisione della richiesta selezionata esplicitamente."
+  },
+  "bandi-study-continue": {
+   "title": "Riprendi il compito dello studio scelto esplicitamente dopo aver completato la selezione originale della fonte.",
+   "description": "Questi risultati conservano idea, budget e date registrati. Per cambiare idea, budget o azienda serve una nuova revisione della richiesta selezionata esplicitamente."
+  },
+  "opendata-planning": {
+   "title": "Zona urbanistica e vincoli di un indirizzo: cosa si può costruire",
+   "description": "In quale zona del piano di governo del territorio (PGT) cade un indirizzo, cioè via, numero civico e comune, e cosa vi si può costruire o ristrutturare. Una riga per ogni zona, destinazione urbanistica, tessuto, vincolo, classe di fattibilità geologica o intervento edilizio ammesso che il piano in vigore assegna al punto del civico, con la tavola, l'articolo delle norme di attuazione, la fonte e la sua avvertenza."
+  },
+  "opendata-census-sections": {
+   "title": "Chi abita intorno a una via",
+   "description": "Via o piazza, numero civico e comune: l'isolato in cui cade ogni numero civico dell'indirizzo. Una riga per isolato, con residenti, famiglie, abitazioni, edifici, superficie e i civici che vi cadono."
+  }
+ },
+ "en": {
+  "presentations": {
+   "title": "Presentations & Slide Decks",
+   "description": "A deck to present, a presentation with its slides, written from this conversation: the turns already exchanged in it become the titles and the bullet points of the slides. Say how many slides it should have and who it will be shown to, and each slide comes out with a title and a few points. Every chat has its own deck, because a deck is made of what was said in that chat."
+  },
+  "web-search": {
+   "title": "Live Web Search",
+   "description": "Searches the open web, outside this workspace, for what happened and what is happening: today's, yesterday's and the last days' news, reporting, politics, economics, sport, current affairs, at home and abroad; and with them the facts, today's prices, opening times, releases and everything that changed after the stored documents were written. It answers with the pages found and what they say. When the question names a time (the latest, today, this week) it searches only that span; when it names none, it looks for the best page. Only what is published online right now."
+  },
+  "compare-sources": {
+   "title": "Compare sources",
+   "description": "Compare facts, definitions, calculations and claims from the original results selected in this conversation. Read each source independently, then explain supported similarities, differences and limits. This capability consumes evidence already acquired by document, web or database readers."
+  },
+  "summarize-conversation": {
+   "title": "Summarize the conversation",
+   "description": "A summary of this chat, written as prose: what was asked and answered in the turns already exchanged here, the whole conversation or the answers on one subject, read again from the rows of the original results with their sources cited."
+  },
+  "locate-place": {
+   "title": "Locate a place",
+   "description": "Find one or more countries, regions, provinces or municipalities by the names or codes explicitly supplied in the request, using the geographic boundary catalogue. Show their locations on a map. Distinguish places with the same name and ask which territorial identity to use. The lookup requires an explicit name or code for each place."
+  },
+  "writer-article": {
+   "title": "Write or adapt a piece in this conversation",
+   "description": "Write an article or a post, adapt an earlier piece into another format, or rewrite selected paragraphs. Use the original graph evidence for sourced factual writing, the user's supplied material for editing, or an explicitly fictional brief for creative writing. Preserve the conversation, original revisions and their citations. New evidence is acquired by the connected conversation's document, web or database capabilities before this writing operation."
+  },
+  "moduli-library-reading": {
+   "title": "Fields of a library form recreated from its pages",
+   "description": "Review the fields of the explicitly selected library PDF, recreated from its pages: each field where a line, a row of dots, a box or a PDF widget gives it a place, labelled by the text before it. The original document revision, language, category and reading configuration remain attached; fields require review before filing."
+  },
+  "moduli-library-review": {
+   "title": "Freeze a selected form draft for an explicit review",
+   "description": "Capture the exact selected form draft, source revision and reader contract for a caller to review."
+  },
+  "opendata-statistics": {
+   "title": "Official statistics and public spending",
+   "description": "Official statistics about a territory: births, deaths, population, work, incomes, prices, education, health, accidents, public spending. One row per figure, with value, period and change."
+  },
+  "opendata-records": {
+   "title": "Public registries, works and funded projects",
+   "description": "Public works and PNRR projects by their source identifiers; public entities and their organizational structures from IPA. Select one dataset and its native operation explicitly. Registry records keep source identifiers and dates. ANAC operator searches, rankings and detail retain the source match counts and published-award samples. Limited results are identified explicitly; snapshot references and declared award amounts retain their source meaning. Integrated corpora expose separate metadata and complete-record operations. Select the corpus explicitly; source-index records retain their source meaning, and catalogue-only or derived-only entries remain metadata. Acquisition refuses a known total above the configured budget before reading further pages. Source-registry browsing and search return source descriptions and reuse information."
+  },
+  "opendata-catalog": {
+   "title": "Which sources exist, who curates them and under what licence",
+   "description": "Which databases exist on a subject and who publishes them. One row per archive, with the years covered, the last update and the licence."
+  },
+  "opendata-territories": {
+   "title": "Territory codes and levels",
+   "description": "A place's code: how its name is spelled and which code each database identifies it by. One row per place, with its rank and what contains it."
+  },
+  "gare-open": {
+   "title": "Open tenders for construction works and technical services, and design contests",
+   "description": "Public tenders and design contests open for construction companies, architects and engineers: construction, renovation, maintenance and public works, design, works supervision, engineering, urban planning, safety coordination, testing and design verification services, issued by contracting authorities, municipalities, regions, universities, health trusts and public companies and published in TED, the European procurement journal, and on ANAC's Italian legal-publication platform, filtered by Italian region, by object (works or technical services), by kind of notice (tender or design contest) and by SOA category and class (OG 1 civil and industrial buildings, OG 2 restoration, OG 3 roads and bridges, OG 6 water and sewer networks, OG 11 technological systems, OS 30 electrical systems; classes I to VIII). One row per notice: who issues it, where, the object, the SOA categories, the procedure, the estimated contract value and the deadline for tenders."
+  },
+  "bandi-open": {
+   "title": "Grants and incentives open in a region, for a company, a sector",
+   "description": "Grants, calls, incentives, non-repayable contributions, vouchers, tax credits and soft loans open or about to open, filtered by region (Sardinia, Sicily, Apulia, Calabria, Campania, Lazio, Tuscany, Umbria, Marche, Emilia-Romagna, Veneto, Friuli, Trentino, South Tyrol, Lombardy, Piedmont, Liguria, Aosta Valley, Abruzzo, Molise, Basilicata), by level (European, national, ministerial, regional), by company (micro, small, medium, SME, large, startup, artisan, farmer, retailer, professional, association, municipality), by sector (tourism, restaurants, agriculture, trade, export, digital, energy, construction, training, culture) and by month of opening or deadline. One row per call: who grants it, for whom, where it applies, when it opens and closes, what aid it gives and up to how much. Questions about the caller’s own company require Idea and request with selected sources; this capability only reads the catalogue."
+  },
+  "gare-papers": {
+   "title": "Download the call, specifications, terms and forms of a tender",
+   "description": "Papers to download and file in the library: the call, the specifications, the special terms of contract, the ESPD, the application and price offer forms, the technical annexes and the design, taken from the body's e-procurement platform for the tender named by its CIG, its notice number or its municipality and object. One row per file downloaded: file name, kind (fillable form, spreadsheet, text), size and place in the library; when the platform asks for a login, the steps to download them by hand."
+  },
+  "locate-address": {
+   "title": "Find an address on the map",
+   "description": "Where an address is: street or square, civic number and municipality written in the request, with its coordinates. One row for each matching civic number, with street, number and exponent, locality, municipality, longitude, latitude, altitude and georeferencing method. When several streets, numbers or municipalities match, ask which one to use."
+  },
+  "bandi-calc": {
+   "title": "How much one receives from a call on an investment in euro",
+   "description": "The aid of a named call on a spend or an investment in euro written in the question (how much do I get, how much is covered, how much am I due, how much do I receive, how much do I take from the call): one row for each parameter the call declares (minimums and maximums, intensity, cap) and one row with the aid and the source of every number."
+  },
+  "bandi-idea": {
+   "title": "Find calls relevant to an explicit candidate request",
+   "description": "Search open or upcoming calls for the selected immutable request revision: the exact question, project idea, declared budget and schedule, explicitly selected applicant and project sources, mandatory criteria and preferences. Read current catalogue documents through native SDG retrieval and preserve original passages and scores. Missing descriptive metadata leaves a criterion unresolved. Relevance does not establish applicant or project eligibility. Assess documented rules separately against explicitly bound dated facts."
+  },
+  "bandi-fill": {
+   "title": "Fill the selected application and original template",
+   "description": "Choose an immutable application, original template and displayed section revisions. Each filled field retains its source: the selected request’s dated facts, a confirmed cited section, the financial artifact bound to that request, or an explicit operator override. Missing sources leave fields empty and listed. Each run archives a separate form version in that application’s folder; the original remains available."
+  },
+  "bandi-plan": {
+   "title": "Financial plan with selected figures and source revisions",
+   "description": "Prepare a standalone financial plan from declared figures before a study, or a call plan belonging to the selected request and discovery operation. A call plan also requires the explicit rulebook revision and review date. Select the inputs in the editor before calculation: every operation preserves its original workbook, formulas, results and missing figures."
+  },
+  "bandi-write": {
+   "title": "Draft an application section for a grant",
+   "description": "Prepare an application section, technical report or business-plan text for the selected dossier. Retrieve company evidence, the project, call rules and archived analyses from the SDG library. Write a cited draft through the managed narrator, preserve document versions in the dossier and require review before official form filling."
+  },
+  "bandi-market-analysis": {
+   "title": "Write a market and competitor analysis",
+   "description": "Analyze the archived market research for the project, compare official statistics, competitors and published pricing, and draft a cited market analysis. Use source dates, territories and units; identify unsupported assumptions, differences and missing evidence."
+  },
+  "bandi-business-plan": {
+   "title": "Write the project's business plan",
+   "description": "Draft the narrative business plan using the project's recorded assumptions, cited market analysis and complete financial workbook. Explain the documented business model, competition, risks and calculated finances with citations, and archive the business plan."
+  },
+  "bandi-study-status": {
+   "title": "Where the selected study stands: its status, the evidence still missing, the sources found and the tasks left.",
+   "description": "A call's market research study retains the recorded idea, budget and dates: here one reads whether it is done, what it lacks and what is left to do, without advancing it."
+  },
+  "bandi-study-advance": {
+   "title": "Continue the call's study: advance the research of the selected study within its recorded limits and unanswered evidence requirements.",
+   "description": "These results retain the recorded idea, budget and dates. A changed idea, budget or company requires an explicitly selected new request revision."
+  },
+  "bandi-study-cancel": {
+   "title": "Cancel the selected research study and its running native requests.",
+   "description": "These results retain the recorded idea, budget and dates. A changed idea, budget or company requires an explicitly selected new request revision."
+  },
+  "bandi-study-continue": {
+   "title": "Resume the explicitly selected study task after completing its original native source selection.",
+   "description": "These results retain the recorded idea, budget and dates. A changed idea, budget or company requires an explicitly selected new request revision."
+  },
+  "opendata-planning": {
+   "title": "Planning zone and constraints of an address: what may be built",
+   "description": "Which zone of the municipal urban plan (PGT) an address falls in, that is street, civic number and municipality, and what may be built or renovated there. One row for each zone, land-use designation, urban fabric, constraint, geological feasibility class or permitted building intervention the plan in force assigns to the civic number's point, with the plan sheet, the article of the implementing norms, the source and its caveat."
+  },
+  "opendata-census-sections": {
+   "title": "Who lives around a street",
+   "description": "Street or square, civic number and municipality: the block each civic number of the address falls in. One row per block, with residents, families, dwellings, buildings, area and the civic numbers falling in it."
+  }
+ }
+}

@@ -2,8 +2,11 @@
 (family, language, capability draw), written as they arrive so a stopped
 run keeps what it had.
 
-    python pipeline/generate_roster.py --roster roster.json --model-url http://127.0.0.1:PORT \
-        [--batches-per-cell 1] [--out data/raw_roster.jsonl] [--families a,b] [--languages it,en]
+    python pipeline/generate_roster.py --roster roster.json --model-url URL --model NAME --generator LABEL \
+        --sampling CARD.json [--key-file KEY] [--batches-per-cell 1] [--out data/raw_roster.jsonl] \
+        [--families a,b] [--languages it,en]
+
+CARD.json holds the request-body keys of the generator's own card, thinking off; KEY is the endpoint's bearer key.
 
 `roster.json` maps each workspace language to its routable capabilities,
 {"en": {"<id>": {"title": ..., "description": ...}}}; the English contracts
@@ -34,19 +37,17 @@ TARGETED = {
     "lowercase": ["locate-place", "presentations"],
     "acknowledgement": ["summarize-conversation", "opendata-statistics", "web-search"],
     "tangle": ["summarize-conversation", "opendata-statistics", "web-search", "locate-place"],
+    # Round 2: the complete questions the router leaves under its bars, whose line must say the kind of answer.
+    "question": ["opendata-statistics", "web-search", "locate-place", "opendata-records"],
 }
 SILENT = {"statement", "acknowledgement"}
 BATCH = 10
 # A batch of ten three-line examples measures under 1,500 tokens; reasoning
 # is off, so nothing else shares the budget.
 MAX_TOKENS = 2500
-# Qwen3.6-35B-A3B's instruct preset from its card, every key explicit so
-# llama-server's own defaults never apply in silence.
-SAMPLING = {
-    "temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0,
-    "presence_penalty": 1.5, "repeat_penalty": 1.0,
-    "chat_template_kwargs": {"enable_thinking": False},
-}
+# A brief is one long message a batch: up to 900 words and a line for each of
+# its four to nine requests, whose conditions travel in the request's line.
+BRIEF = {"batch": 1, "max_tokens": 8000, "sizes": (4, 9)}
 BLOCK = re.compile(r"^MESSAGE:[ \t]*(\S.*?)\s*\nREQUESTS:[ \t]*(\S.*?)\s*\nCAPABILITIES:[ \t]*(\S.*?)\s*$",
                    re.MULTILINE)
 
@@ -85,7 +86,8 @@ def parse(text: str, contracts: dict, family: str, asked: list[str]) -> list[dic
             continue
         if (silent or len(requests) != len(capabilities) or sorted(capabilities) != sorted(asked)
                 or len({part.casefold() for part in requests}) != len(requests)
-                or any(len(part) > LONGEST_LINE or copies(part, contracts) for part in requests)):
+                or any((family != "brief" and len(part) > LONGEST_LINE) or copies(part, contracts)
+                       for part in requests)):
             continue
         out.append({"message": message, "requests": requests, "capabilities": capabilities})
     return out
@@ -99,6 +101,10 @@ def plan(roster: list[str], batches_per_cell: int, families: list[str],
     cells = []
     for language in languages:
         for family in families:
+            if family == "brief":
+                cells += [("brief", language, random.sample(roster, random.randint(*BRIEF["sizes"])), "")
+                          for _ in range(batches_per_cell)]
+                continue
             for capability in TARGETED.get(family, roster):
                 for _ in range(batches_per_cell):
                     others = [item for item in roster if item != capability]
@@ -116,6 +122,10 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--roster", type=Path, required=True)
     ap.add_argument("--model-url", required=True)
+    ap.add_argument("--model", required=True, help="the served model's name")
+    ap.add_argument("--generator", required=True, help="the label every row keeps as its generator")
+    ap.add_argument("--sampling", type=Path, required=True, help="JSON of the generator card's request-body keys")
+    ap.add_argument("--key-file", type=Path, help="the endpoint's bearer key")
     ap.add_argument("--batches-per-cell", type=int, default=1)
     ap.add_argument("--out", default="data/raw_roster.jsonl")
     ap.add_argument("--seed", type=int, default=0)
@@ -124,6 +134,8 @@ def main() -> None:
     args = ap.parse_args()
 
     random.seed(args.seed)
+    sampling = json.loads(args.sampling.read_text(encoding="utf-8"))
+    headers = {"Authorization": f"Bearer {args.key_file.read_text().strip()}"} if args.key_file else {}
     contracts = json.loads(args.roster.read_text(encoding="utf-8"))["en"]
     roster = sorted(contracts)
     listing = "\n".join(f"- {key}: {value['title']}. {' '.join(value['description'].split())}"
@@ -135,7 +147,7 @@ def main() -> None:
         done = {json.loads(line)["cell"] for line in out_path.read_text(encoding="utf-8").splitlines() if line}
     written = 0
     started = time.perf_counter()
-    with out_path.open("a", encoding="utf-8") as sink, httpx.Client(base_url=args.model_url, timeout=1800) as client:
+    with out_path.open("a", encoding="utf-8") as sink, httpx.Client(base_url=args.model_url, timeout=1800, headers=headers) as client:
         for index, (family, language, chosen, lure) in enumerate(plan(roster, args.batches_per_cell, args.families.split(","), args.languages.split(","))):
             cell = f"{args.seed}:{index}"
             if cell in done:
@@ -145,7 +157,7 @@ def main() -> None:
             prompt = (ROOT / "prompts" / "roster_request.md").read_text(encoding="utf-8")
             filled = (prompt
                       .replace("{capabilities}", listing)
-                      .replace("{batch_size}", str(BATCH))
+                      .replace("{batch_size}", str(BRIEF["batch"] if family == "brief" else BATCH))
                       .replace("{family}", family)
                       .replace("{output_language}", LANGUAGES[language])
                       .replace("{count}", str(len(chosen)))
@@ -154,8 +166,8 @@ def main() -> None:
             batch_started = time.perf_counter()
             try:
                 response = client.post("/v1/chat/completions", json={
-                    "model": "m", "messages": [{"role": "user", "content": filled}],
-                    "max_tokens": MAX_TOKENS, **SAMPLING,
+                    "model": args.model, "messages": [{"role": "user", "content": filled}],
+                    "max_tokens": BRIEF["max_tokens"] if family == "brief" else MAX_TOKENS, **sampling,
                 })
                 response.raise_for_status()
             except httpx.HTTPError as error:
@@ -164,7 +176,7 @@ def main() -> None:
             rows = parse(response.json()["choices"][0]["message"]["content"] or "", contracts, family, chosen)
             for row in rows:
                 row.update(family=family, lang=language, asked=chosen, lure=lure, cell=cell,
-                           generator="qwen3.6-35b-a3b")
+                           generator=args.generator)
                 sink.write(json.dumps(row, ensure_ascii=False) + "\n")
             sink.flush()
             written += len(rows)

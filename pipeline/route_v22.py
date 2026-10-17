@@ -4,11 +4,15 @@
         [--raw data/raw_v22.jsonl] [--out data/rows_v22.jsonl]
 
 A request row is kept when every line's top winner, on the workspace of its
-language, is the capability it was written for (the floor is not asked: the
-rows teach the lines that fall under it), when its numbers are the message's
-numbers, and when every capitalised word of a line past the first is in the
-message. A silent row is kept as NO_REQUEST. Rows sharing most trigrams with
-a probe, a real held-out question or an earlier row are dropped. Node vectors
+language (the English one for a language SDG has no workspace for), is the
+capability it was written for (the floor is not asked: the
+rows teach the lines that fall under it; with --confident every line must be
+placed confidently and the message itself must not be, so the row teaches a
+repair the router needs), when its numbers are the message's
+numbers (a brief's lines only bring none of their own), and when every
+capitalised word of a line past the first is in the message. A silent row is kept as NO_REQUEST. Rows sharing most trigrams with
+a probe, a real held-out question, a --held message or an earlier row are
+dropped. Node vectors
 are embedded here as the router embeds them; the database is never opened.
 """
 import argparse
@@ -20,7 +24,10 @@ from pathlib import Path
 
 REPAIR = Path(__file__).resolve().parents[1]
 SDG = Path.home() / "progetti/semantic-deterministic-graph"
-LANGUAGE = {"it": "Italian", "en": "English"}
+LANGUAGE = {"it": "Italian", "en": "English", "fr": "French", "de": "German", "es": "Spanish"}
+# The graph a message is routed on: its language's own workspace, else the English one, as an English SDG reads a
+# reader writing in a language it has no workspace for.
+GRAPH = {"it": "it", "en": "en", "fr": "en", "de": "en", "es": "en"}
 NUMBER = re.compile(r"\d+(?:[.,:/]\d+)*")
 NEAR = 0.6
 
@@ -38,19 +45,28 @@ def near(grams: set[str], seen: list[set[str]]) -> bool:
     return any(len(grams & other) / len(grams | other) >= NEAR for other in seen if grams | other)
 
 
-def faithful(message: str, lines: list[str]) -> bool:
-    """Same numbers, and no capitalised word the message never had."""
-    if Counter(NUMBER.findall(message)) != Counter(n for line in lines for n in NUMBER.findall(line)):
+def faithful(message: str, lines: list[str], whole: bool = True) -> bool:
+    """The message's numbers, and no capitalised word the message never had. With `whole` every number of the message
+    is in the lines; a brief's numbers of method ("at least three years", "a weight changed by 20%") bind the work,
+    not a request, so there the lines only bring no number of their own."""
+    written = Counter(n for line in lines for n in NUMBER.findall(line))
+    held = Counter(NUMBER.findall(message))
+    if (written != held) if whole else (written - held):
         return False
     words = set(fold(message).split())
-    return all(fold(word) in words or not fold(word)
-               for line in lines for word in line.split()[1:] if word[:1].isupper())
+    # A name folds into its words ("Emilia-Romagna" into "emilia romagna"): each of them is the message's.
+    return all(token in words for line in lines for word in line.split()[1:] if word[:1].isupper()
+               for token in fold(word).split())
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", default="data/raw_v22.jsonl")
     ap.add_argument("--out", default="data/rows_v22.jsonl")
+    ap.add_argument("--held", action="append", default=[], type=Path,
+                    help="a JSONL file whose lines' \"message\" are held out as well (repeatable)")
+    ap.add_argument("--confident", action="store_true",
+                    help="keep a request row only when its lines route confidently and its message does not")
     args = ap.parse_args()
 
     from sdg.capability_runs import routable_nodes
@@ -68,19 +84,20 @@ def main() -> None:
 
     held = [json.loads(line)["question"] for line in (REPAIR / "train/probes_v22.jsonl").read_text().splitlines()]
     held += [json.loads(line)["question"] for line in (SDG / "bench/dev/real-heldout.jsonl").read_text().splitlines()]
+    held += [json.loads(line)["message"] for path in args.held for line in path.read_text().splitlines() if line]
     held_grams = [trigrams(text) for text in held]
     seen: list[set[str]] = []
     tally: Counter = Counter()
     kept = []
     rows = [json.loads(line) for line in (REPAIR / args.raw).read_text(encoding="utf-8").splitlines() if line]
-    for code in LANGUAGE:
+    for code in sorted(set(GRAPH.values())):
         graph = load_workspace(language_dir(settings.workspace_dir, code), settings.http_credentials,
                                plugins=enabled_roots(registry, code),
                                installed=[plugin.manifest.id for plugin in registry.installed])
         graph_bars = bars(graph, settings.bars())
         allowed = routable_nodes(graph, {"document": []})
         vectors = {node.id: embedder.embed_document(f"{node.title}\n{node.description}") for node in graph.nodes}
-        for row in (item for item in rows if item["lang"] == code):
+        for row in (item for item in rows if GRAPH[item["lang"]] == code):
             message = row["message"].strip()
             lines = [line.strip().rstrip(".") for line in row["requests"]]
             grams = trigrams(message)
@@ -91,17 +108,24 @@ def main() -> None:
                 tally["near an earlier row"] += 1
                 continue
             if lines:
-                if not faithful(message, lines):
+                if not faithful(message, lines, whole=row["family"] != "brief"):
                     tally["numbers or names changed"] += 1
                     continue
-                winners = [route_graph(embedder.embed_query(line), graph, vectors, graph_bars,
-                                       allowed).winner_id for line in lines]
-                if winners != row["capabilities"]:
+                routed = [route_graph(embedder.embed_query(line), graph, vectors, graph_bars, allowed)
+                          for line in lines]
+                if [result.winner_id for result in routed] != row["capabilities"]:
                     tally[f"routed off {row['family']}"] += 1
                     continue
+                if args.confident and any(result.state != "confident" for result in routed):
+                    tally[f"a line under the bars {row['family']}"] += 1
+                    continue
+                if args.confident and route_graph(embedder.embed_query(message), graph, vectors, graph_bars,
+                                                  allowed).state == "confident":
+                    tally[f"the message routes alone {row['family']}"] += 1
+                    continue
             seen.append(grams)
-            tally[f"kept {row['family']} {code}"] += 1
-            kept.append({"prompt": f"{LANGUAGE[code]}: {message}\n=>\n",
+            tally[f"kept {row['family']} {row['lang']}"] += 1
+            kept.append({"prompt": f"{LANGUAGE[row['lang']]}: {message}\n=>\n",
                          "completion": "\n".join(lines) or "NO_REQUEST", "family": row["family"]})
     (REPAIR / args.out).write_text("".join(json.dumps(item, ensure_ascii=False) + "\n" for item in kept),
                                    encoding="utf-8")
