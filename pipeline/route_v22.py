@@ -1,7 +1,7 @@
 """Keeps the v22 rows the live SDG roster agrees with, as prompt/completion pairs.
 
     cd <sdg>/server && uv run --frozen python ~/progetti/semantic-repair-270m/pipeline/route_v22.py \
-        [--raw data/raw_v22.jsonl] [--out data/rows_v22.jsonl]
+        [--raw data/raw_v22.jsonl] [--out data/rows_v22.jsonl] [--rejected data/routed_off.jsonl]
 
 A request row is kept when every line's top winner, on the workspace of its
 language (the English one for a language SDG has no workspace for), is the
@@ -14,6 +14,8 @@ capitalised word of a line past the first is in the message. A silent row is kep
 a probe, a real held-out question, a --held message or an earlier row are
 dropped. Node vectors
 are embedded here as the router embeds them; the database is never opened.
+With --rejected, the rows whose lines went elsewhere are written there, each
+with the capability every line reached (`routed`), for pipeline/reline.py.
 """
 import argparse
 import json
@@ -67,6 +69,8 @@ def main() -> None:
                     help="a JSONL file whose lines' \"message\" are held out as well (repeatable)")
     ap.add_argument("--confident", action="store_true",
                     help="keep a request row only when its lines route confidently and its message does not")
+    ap.add_argument("--rejected", type=Path,
+                    help="a JSONL file of the rows whose lines went elsewhere, each with where they went")
     args = ap.parse_args()
 
     from sdg.capability_runs import routable_nodes
@@ -88,7 +92,7 @@ def main() -> None:
     held_grams = [trigrams(text) for text in held]
     seen: list[set[str]] = []
     tally: Counter = Counter()
-    kept = []
+    kept, off = [], []
     rows = [json.loads(line) for line in (REPAIR / args.raw).read_text(encoding="utf-8").splitlines() if line]
     for code in sorted(set(GRAPH.values())):
         graph = load_workspace(language_dir(settings.workspace_dir, code), settings.http_credentials,
@@ -118,6 +122,7 @@ def main() -> None:
                           for line in lines]
                 if [result.winner_id for result in routed] != row["capabilities"]:
                     tally[f"routed off {row['family']}"] += 1
+                    off.append({**row, "routed": [result.winner_id for result in routed]})
                     continue
                 if args.confident and any(result.state != "confident" for result in routed):
                     tally[f"a line under the bars {row['family']}"] += 1
@@ -132,6 +137,9 @@ def main() -> None:
                          "completion": "\n".join(lines) or "NO_REQUEST", "family": row["family"]})
     (REPAIR / args.out).write_text("".join(json.dumps(item, ensure_ascii=False) + "\n" for item in kept),
                                    encoding="utf-8")
+    if args.rejected:
+        (REPAIR / args.rejected).write_text("".join(json.dumps(item, ensure_ascii=False) + "\n" for item in off),
+                                            encoding="utf-8")
     print(json.dumps(dict(sorted(tally.items())), indent=1), f"\n{len(kept)} rows -> {args.out}")
 
 
