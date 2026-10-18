@@ -15,7 +15,9 @@ a probe, a real held-out question, a --held message or an earlier row are
 dropped. Node vectors
 are embedded here as the router embeds them; the database is never opened.
 With --rejected, the rows whose lines went elsewhere are written there, each
-with the capability every line reached (`routed`), for pipeline/reline.py.
+with the capability every line reached (`routed`), for pipeline/judge_lines.py;
+with --judged, a row that pipeline settled keeps the judges' capabilities and
+is not routed again.
 """
 import argparse
 import json
@@ -71,6 +73,8 @@ def main() -> None:
                     help="keep a request row only when its lines route confidently and its message does not")
     ap.add_argument("--rejected", type=Path,
                     help="a JSONL file of the rows whose lines went elsewhere, each with where they went")
+    ap.add_argument("--judged", action="store_true",
+                    help="a row carrying `judged` (pipeline/judge_lines.py) keeps its lines' capabilities unrouted")
     args = ap.parse_args()
 
     from sdg.capability_runs import routable_nodes
@@ -118,9 +122,9 @@ def main() -> None:
                     tally["numbers or names changed"] += 1
                     continue
                 scope = documented if row["family"] == "brief" else allowed
-                routed = [route_graph(embedder.embed_query(line), graph, vectors, graph_bars, scope)
-                          for line in lines]
-                if [result.winner_id for result in routed] != row["capabilities"]:
+                routed = [] if args.judged and "judged" in row else [
+                    route_graph(embedder.embed_query(line), graph, vectors, graph_bars, scope) for line in lines]
+                if routed and [result.winner_id for result in routed] != row["capabilities"]:
                     tally[f"routed off {row['family']}"] += 1
                     off.append({**row, "routed": [result.winner_id for result in routed]})
                     continue
