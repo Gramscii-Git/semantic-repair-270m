@@ -49,9 +49,10 @@ MAX_TOKENS = 2500
 # its four to nine requests, whose conditions travel in the request's line.
 BRIEF = {"batch": 1, "max_tokens": 8000, "sizes": (4, 9)}
 # One brief in three is written the way people write a prompt for an AI assistant.
-OPENING = ("This brief opens the way people write a prompt for an AI assistant: it casts the assistant in a role "
-           "(\"Act as a system of economic, documentary and territorial analysis\") and hands it the work in the "
-           "second person; the role is no request, the work it hands over is.")
+OPENING = ("This brief opens the way people write a prompt for an AI assistant: it casts the assistant in a role of "
+           "its own that fits the work (\"Act as…\", \"You are…\", \"Behave like…\" and what follows, in the "
+           "brief's language and in words of its own) and hands it the work in the second person; the role is no "
+           "request, the work it hands over is.")
 BLOCK = re.compile(r"^MESSAGE:[ \t]*(\S.*?)\s*\nREQUESTS:[ \t]*(\S.*?)\s*\nCAPABILITIES:[ \t]*(\S.*?)\s*$",
                    re.MULTILINE)
 
