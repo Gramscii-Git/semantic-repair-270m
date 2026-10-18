@@ -48,6 +48,10 @@ MAX_TOKENS = 2500
 # A brief is one long message a batch: up to 900 words and a line for each of
 # its four to nine requests, whose conditions travel in the request's line.
 BRIEF = {"batch": 1, "max_tokens": 8000, "sizes": (4, 9)}
+# One brief in three is written the way people write a prompt for an AI assistant.
+OPENING = ("This brief opens the way people write a prompt for an AI assistant: it casts the assistant in a role "
+           "(\"Act as a system of economic, documentary and territorial analysis\") and hands it the work in the "
+           "second person; the role is no request, the work it hands over is.")
 BLOCK = re.compile(r"^MESSAGE:[ \t]*(\S.*?)\s*\nREQUESTS:[ \t]*(\S.*?)\s*\nCAPABILITIES:[ \t]*(\S.*?)\s*$",
                    re.MULTILINE)
 
@@ -169,7 +173,8 @@ def main() -> None:
                       .replace("{output_language}", LANGUAGES[language])
                       .replace("{count}", str(len(chosen)))
                       .replace("{chosen}", ", ".join(chosen))
-                      .replace("{lure}", lure or "another capability"))
+                      .replace("{lure}", lure or "another capability")
+                      .replace("{opening}", OPENING if family == "brief" and index % 3 == 0 else ""))
             batch_started = time.perf_counter()
             try:
                 response = client.post("/v1/chat/completions", json={

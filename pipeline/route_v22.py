@@ -21,6 +21,7 @@ is not routed again.
 """
 import argparse
 import json
+import os
 import re
 import unicodedata
 from collections import Counter
@@ -59,8 +60,17 @@ def faithful(message: str, lines: list[str], whole: bool = True) -> bool:
         return False
     words = set(fold(message).split())
     # A name folds into its words ("Emilia-Romagna" into "emilia romagna"): each of them is the message's.
-    return all(token in words for line in lines for word in line.split()[1:] if word[:1].isupper()
+    return all(inflected(token, words) for line in lines for word in line.split()[1:] if word[:1].isupper()
                for token in fold(word).split())
+
+
+def inflected(token: str, words: set[str]) -> bool:
+    """Whether the message holds a word, itself or in another inflection: a word sharing with it, from the start, four
+    fifths of the shorter one and five letters at least ("Margenstruktur" in "Margenstrukturen"), as German writes
+    every noun with a capital."""
+    return token in words or len(token) >= 5 and any(
+        len(common := os.path.commonprefix([token, word])) >= max(5, 0.8 * min(len(token), len(word)))
+        for word in words)
 
 
 def main() -> None:
