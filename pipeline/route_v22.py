@@ -9,8 +9,9 @@ capability it was written for (the floor is not asked: the
 rows teach the lines that fall under it; with --confident every line must be
 placed confidently and the message itself must not be, so the row teaches a
 repair the router needs), when its numbers are the message's
-numbers (a brief's lines only bring none of their own), and when every
-capitalised word of a line past the first is in the message. A silent row is kept as NO_REQUEST. Rows sharing most trigrams with
+numbers (a brief's lines only bring none of their own), when every
+capitalised word of a line past the first is in the message, and when the
+message is read as written in its language (or in none). A silent row is kept as NO_REQUEST. Rows sharing most trigrams with
 a probe, a real held-out question, a --held message or an earlier row are
 dropped. Node vectors
 are embedded here as the router embeds them; the database is never opened.
@@ -92,6 +93,7 @@ def main() -> None:
     from sdg.embeddings import Embedder
     from sdg.plugins import enabled_roots, load_plugins
     from sdg.graph import bars
+    from sdg.language import language_of
     from sdg.registry import language_dir, load_workspace
     from sdg.router import route_graph
 
@@ -123,6 +125,9 @@ def main() -> None:
             grams = trigrams(message)
             if near(grams, held_grams):
                 tally["near a held-out question"] += 1
+                continue
+            if (written := language_of(message, "")) and written != LANGUAGE[row["lang"]]:
+                tally["not written in its language"] += 1
                 continue
             if near(grams, seen):
                 tally["near an earlier row"] += 1
